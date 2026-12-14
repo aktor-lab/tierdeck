@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101113"><title>Tierdeck — Qwen4-35B-A3B hardware tier list</title>
-<link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f4f6"><title>Tierdeck — Qwen4-35B-A3B hardware tier list</title>
+<link rel="icon" href="aktor-mark.svg"><link rel="stylesheet" href="style.css"></head>
 <body>
 <header><div class="wrap bar">
-<div class="brand"><svg viewBox="0 0 34 32" width="32" height="32" fill="#86f0cd" aria-hidden="true"><path d="M1 8 16 1l17 7-16 7z"/><path d="m1 12 16 7 16-7v5l-16 7-16-7z" opacity=".8"/><path d="m1 21 16 7 16-7v4L17 32 1 25z" opacity=".53"/></svg>Tierdeck</div><div class="section">Local inference</div>
-<div class="spacer"></div><button id="guide" class="plain" data-icon="book">Ranking guide</button><button id="export" data-icon="download">Export</button>
+<a class="brand" href="https://aktorlab.com/" target="_blank" rel="noopener"><img src="aktor-mark.svg" width="31" height="31" alt="">Aktor Lab</a><div class="section">Tierdeck</div>
+<div class="spacer"></div><button aria-label="Ranking guide" id="guide" class="plain" data-icon="book">Ranking guide</button><button id="export" data-icon="download">Export</button>
 </div></header>
 <main class="wrap">
-<div class="headline"><div class="title"><h1>Hardware tier list</h1><button class="model" id="sheets" aria-label="Rename or switch sheets" title="Rename or switch sheets"><svg width="20" height="20" viewBox="-12 -12 24 24" fill="none" stroke="#af93ff" stroke-width="2" stroke-linejoin="round"><path id="petal" d="M-5-3 0-10 5-3 2 2-2 2 1-3Z"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(240)"/></svg><span id="sheetLabel">Qwen4-35B-A3B</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button></div>
+<div class="headline"><div class="title"><h1>Hardware tier list</h1><button class="model" id="sheets" aria-label="Rename or switch sheets" title="Rename or switch sheets"><svg width="20" height="20" viewBox="-12 -12 24 24" fill="none" stroke="#ff4d00" stroke-width="2" stroke-linejoin="round"><path id="petal" d="M-5-3 0-10 5-3 2 2-2 2 1-3Z"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(240)"/></svg><span id="sheetLabel">Qwen4-35B-A3B</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button></div>
 <div id="summary"></div>
 <div class="edits"><button class="plain" id="undo" data-icon="undo" title="Undo last edit" disabled>Undo</button><button class="plain" id="reset" data-icon="reset">Reset</button><button class="accent" id="add" data-icon="plus">Add device</button></div></div>
 <div class="toolbar"><select id="mode" aria-label="Ranking basis"><option value="buy">Buying picks</option><option value="speed">Raw speed</option></select><div class="seg"><button id="board" data-icon="grid" aria-pressed="true">Board</button><button id="table" data-icon="table" aria-pressed="false">Table</button><button id="compare">Value</button></div>
-<div class="spacer"></div><button id="pictures" class="plain" data-icon="image" aria-pressed="true" title="Toggle product photos">Images</button>
+<div class="spacer"></div><button aria-label="Toggle device photos" id="pictures" class="plain" data-icon="image" aria-pressed="true" title="Toggle product photos">Images</button>
 <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Search devices" aria-label="Search devices" autocomplete="off"></label>
 <button id="filters" data-icon="filter">Filters</button></div>
-<div id="scope"><div><span id="basis"></span> <button class="plain" id="explainQ4">Q4 fit guide</button></div><button class="plain" id="host"></button></div><div id="fitBar"><div id="fitOptions" role="group" aria-label="Estimated Q4 memory fit"></div><button id="fitInfo">How Q4 fits ⓘ</button></div><div id="list"></div>
+<div id="scope"><div><span id="basis"></span> <button class="plain" id="explainQ4">Q4 fit guide</button></div><button class="plain" id="host"></button></div><div id="fitBar"><div id="fitOptions" role="group" aria-label="Estimated Q4 memory fit"></div><button id="fitInfo">How Q4 fits ⓘ</button></div><div id="moveHelp">Drag the dotted grip or tap a card to change tiers.</div><div id="list"></div>
 <footer><span id="save"></span><button class="plain" id="share">Share Tierdeck</button><span>Drag to rank or select a device for details and tier controls.</span></footer>
 </main><dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
 <div id="toast" role="status"></div>
