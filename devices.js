@@ -1,0 +1,43 @@
+const specs={
+ pro:"https://www.pny.com/professional/software-solutions/market-solutions/artificial-intelligence",
+ nv:"https://zolotukhin.ai/zinc/docs/nvidia-gpu-reference/",
+ amd:"https://www.amd.com/en/products/specifications/graphics.html",
+ halo:"https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-max-plus-395.html",
+ intel:"https://www.intel.com/content/www/us/en/products/sku/229151/intel-arc-a770-graphics-16gb/specifications.html",
+ spark:"https://www.nvidia.com/en-us/products/workstations/dgx-spark/",
+ m5:"https://support.apple.com/en-us/148301", m4:"https://support.apple.com/en-gb/122211",
+ m2:"https://support.apple.com/en-gb/111835",mini:"https://support.apple.com/en-gb/121555"
+};
+const lab="https://huggingface.co/aktor-lab/Qwen4-35B-A3B-Basalt-NVFP4",git="https://github.com/aktor-lab/Qwen4-Basalt-NVFP4",mlx="https://omlx.ai/benchmarks/performance/";
+const seed=[
+["S","NVIDIA","RTX PRO 6000","Blackwell",96,1792,0,"pro","The workstation edition combines very fast generation with room for a larger cache. Its extra memory is most useful for long prompts or multiple sessions.","618.8 tok/s · prose","Basalt RC5 · NVFP4 · DFlash2 · 8K · one stream · stock 600 W. Code reached 465.2 tok/s.",lab],
+["S","NVIDIA","RTX 5090","Blackwell",32,1792,1,"nv","The consumer pick for speed. The tuned 32 GB recipe keeps all experts on the GPU. It leaves less room for extra sessions than the 96 GB workstation.","585.3 tok/s · prose","Basalt 63b439c9 · NVFP4 · DFlash2 · 8K · one stream · capped at 450 W. Code reached 505.5 tok/s.",lab],
+["S","NVIDIA","RTX PRO 5000","Blackwell",48,1344,2,"pro","A wide memory bus and 48 GB put it between the tested 32 GB and 96 GB workstations on paper. This is the 48 GB version."],
+["S","NVIDIA","RTX PRO 4500","Blackwell",32,896,9,"pro","Keeps the experts resident with a tuned memory budget. The reported 8K run peaked at 24.7 GiB of VRAM.","358.3 tok/s · 8K","Basalt 4e74c440 · NVFP4 · DFlash2 · one stream, earlier 8K test. The same setup reported 356.7 tok/s at 32K.",git+"/blob/main/README.md"],
+["A","NVIDIA","RTX 6000 Ada","Ada",48,960,2,"nv","Enough VRAM for larger quantized packs and a substantial cache. Use an Ada-compatible runtime, since the Blackwell NVFP4 results do not carry over."],
+["A","NVIDIA","RTX 4090","Ada",24,1008,3,"nv","High bandwidth and strong compute. With 24 GB, pick a compact quantization and keep the sparse lookup table in host memory when supported."],
+["A","NVIDIA","2× RTX 3090","Ampere",24,936,8,"nv","Two cards can split the model. The reported result required a patched runtime and direct PCIe transfers between GPUs. Both specs on the card are per GPU, with 48 GB total physical VRAM.","211.3 tok/s · English prose","HyperQwen · W4A16 · two MTP draft tokens · one stream · warm prompts · 700 generated tokens · 270 W per GPU, no NVLink. Greedy code reached 243.6 tok/s.","https://huggingface.co/quant-mind/Qwen4-35B-A3B-SM86-Fast"],
+["A","Apple","M5 Max","40-core GPU",128,614,4,"m5","A fast unified-memory option with ample capacity for a long context. The same community run reported 135.7 tok/s at 64K.","190.8 tok/s · 8K","oMLX 0.8.5 · MLX 4-bit · Python code · community generation test, 35.2 GB peak at 8K.",mlx+"tlqlwula"],
+["A","Apple","M3 Ultra","60-core GPU",96,819,4,"m4","Wide shared memory and plenty of space for quantized weights. Check the context carefully. This run dropped to 107.5 tok/s at 4K.","168.6 tok/s · 1K","oMLX 0.8.5 · 4-bit · mixed code · community generation test, 31 GB peak at 1K.",mlx+"2an7aq3z"],
+["A","NVIDIA","RTX A6000","Ampere",48,768,9,"nv","A single 48 GB pool gives more flexibility than splitting across two cards. Its older compute architecture limits the choice of accelerated kernels."],
+["B","NVIDIA","RTX 3090","Ampere",24,936,8,"nv","A useful single-card starting point with 24 GB. Use a compact pack with host memory for overflow. The dual-card result is a separate configuration."],
+["B","NVIDIA","RTX 5080","Blackwell",16,960,1,"nv","Strong bandwidth, but 16 GB limits resident experts. Try a 16 GB Blackwell recipe with host RAM for the remaining weights."],
+["B","Apple","M4 Max","40-core GPU",64,546,4,"m4","The tested 4-bit setup used about half this configuration’s shared memory, leaving capacity for the OS and longer prompts.","129.1 tok/s · 8K","oMLX 0.8.6rc1 · 4-bit · Python code · community generation test, 31.6 GB peak.",mlx+"4p4enawa"],
+["B","NVIDIA","DGX Spark","GB10",128,273,5,"spark","A compact option for larger contexts and CUDA tools. Its large shared memory pool has much lower bandwidth than the top discrete cards.","105.6 tok/s · prose","Basalt 98c56e3f8 · NVFP4 · 8K · one stream · 2,200 MHz GPU limit. Code reached 123.3 tok/s.",lab],
+["B","AMD","RX 7900 XTX","Radeon",24,960,6,"amd","A documented hybrid setup uses system RAM for part of the model. The CPU and RAM in your machine can change the result.","63.5 tok/s · 256K setting","llama.cpp · Q4_K_M · MTP · 18 CPU MoE layers · 96 GB host RAM · 22.4 GB VRAM used. The configured window does not imply a full 256K prompt.","https://huggingface.co/yan2026/Qwen4-35B-A3B-GGUF"],
+["B","NVIDIA","RTX 5070 Ti","Blackwell",16,896,7,"nv","High bandwidth and a dedicated 16 GB Basalt recipe. Expert offload makes prompt processing sensitive to the host system."],
+["B","Apple","M2 Ultra","60-core GPU",128,800,4,"m2","Large shared capacity and a wide memory interface. This test used a much larger memory footprint than the 4-bit Mac runs.","56.2 tok/s · 8K","oMLX 0.8.5 · quantization unspecified · community generation test, 69.5 GB peak at 8K.",mlx+"6o0shd59"],
+["C","NVIDIA","RTX 5060 Ti","Blackwell",16,448,11,"nv","The 16 GB model can run a tuned hybrid setup. Prompt processing and offload make short interactions slower than the generation figure suggests.","155.2 tok/s · server generation","Basalt ea100a1e · NVFP4 · DFlash2 · prose · one stream · 8K. End-to-end HTTP throughput was 41.6 tok/s including the prompt. Different timing from the native stream tests.",git],
+["C","AMD","Ryzen AI Max+ 395","AI Halo",128,256,12,"halo","The 128 GB configuration has plenty of shared space. Its bandwidth and integrated GPU put it behind workstation cards for interactive speed."],
+["C","NVIDIA","RTX 4080 Super","Ada",16,736,3,"nv","Plenty of bandwidth for the weights kept in VRAM. A compact quantization or CPU expert offload is likely necessary."],
+["C","AMD","RX 7900 XT","Radeon",20,800,6,"amd","A little more capacity than 16 GB alternatives. Leave room for the cache and expect to move some expert layers to RAM."],
+["C","Apple","M4 Pro","20-core GPU",64,273,13,"mini","A compact Mac mini configuration with enough room for the tested pack. The same run recorded 49.7 tok/s at 4K.","57.1 tok/s · 32K","oMLX 0.8.6rc2 · oQ4e MTP · community generation test, 35.5 GB peak at 32K.",mlx+"981ubkjh"],
+["C","NVIDIA","RTX 4070 Ti Super","Ada",16,672,10,"nv","Choose the 16 GB Ti Super for this entry. Host memory speed matters when experts spill beyond VRAM."],
+["C","AMD","RX 9070 XT","Radeon",16,640,15,"amd","A fast 16 GB card for a hybrid setup. Verify backend support for the exact quantization and draft model."],
+["D","NVIDIA","RTX 4060 Ti","Ada",16,288,11,"nv","This is the 16 GB version. Narrow memory bandwidth and the need for offload constrain speed even with a compact pack."],
+["D","Intel","Arc A770","Arc",16,560,14,"intel","The 16 GB version has reasonable bandwidth. Verify your runtime’s Intel backend and plan on splitting weights with the CPU."],
+["D","NVIDIA","RTX 5070","Blackwell",12,672,10,"nv","At 12 GB it falls below the documented 16 GB Basalt tier. Expect a smaller GPU share of the model and more work on the host."],
+["D","NVIDIA","RTX 4070 Super","Ada",12,504,7,"nv","12 GB leaves little space for experts alongside runtime buffers. Look for an aggressive hybrid setup with ample system RAM."],
+["D","NVIDIA","RTX 3060","Ampere",12,360,11,"nv","An entry point if you already own the 12 GB model. Performance depends heavily on CPU inference and host memory."],
+["D","Apple","M4","10-core GPU",32,120,13,"mini","32 GB is shared with macOS. Some 4-bit runs on other Macs already use over 30 GB. Use a smaller pack and short context to avoid swapping."]
+].map(([tier,vendor,name,variant,gb,bw,art,spec,why,rate,test,link],i)=>({id:'h'+i,tier,vendor,name,variant,gb,bw,art,spec,why,rate,test,link,type:vendor==='Apple'||spec==='halo'||spec==='spark'?'Unified':'VRAM',note:''}));
