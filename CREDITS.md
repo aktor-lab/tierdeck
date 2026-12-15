@@ -30,3 +30,5 @@
 - [Intel Arc Pro B65](https://www.newegg.ca/asrock-b65-ct-32g-arc-pro-b65-32gb-workstation-graphics-card/p/N82E16814930151)
 - [Intel Arc Pro B60](https://www.newegg.com/asrock-intel-arc-pro-b60-24gb-graphics/p/N82E16814930148)
 - [ASUS Ascent GX10](https://www.alternate.dk/ASUS/Ascent-GX10-GX10-GG0003BN-GB10-128-GB-LPDDR5x-SDRAM-Mini-PC-Gr%C3%A5-Mini-PC/html/product/100166008)
+
+- [DGX Station GB300, Gigabyte W775-V10-L01](https://dgxstation.de/assets/gigabyte.jpg) via [pi3g](https://dgxstation.de/).

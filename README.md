@@ -18,6 +18,8 @@ GLM and DeepSeek have estimated buying orders. High-end GPU systems earn credit 
 
 Memory settings adjust fit labels and filters independently of your ordering. We treat advertised device capacities as GiB for planning and reserve 10% per pool. Separate host RAM defaults to 256 GB for discrete GPUs. Set **No offload** to exclude that pool. Host allocations for expert weights can be far slower than fetching sparse lookup rows. The fit estimate is a capacity check. Confirm the exact software, split, context, allocation limits and storage requirements.
 
+The DeepSeek board includes the [DGX Station GB300](https://www.nvidia.com/en-us/products/workstations/dgx-station/) at the [Gigabyte W775 preorder price](https://buyzero.de/products/gigabyte-w775-v10-l01-nvidia-dgx-station-gb300). Its 252 GB of HBM3e and 496 GB of CPU memory have different bandwidths. The board counts only HBM toward accelerator capacity, with the included host available unless you choose **No offload**. Even the [1214 NVFP4 example](https://huggingface.co/LibertAIDAI/DeepSeek-V4.1-Flash-1214-NVFP4) needs 302.23 GiB before Engram and runtime buffers. Its placement is an estimate.
+
 Multi-unit prices exclude cables and switches. GPU prices exclude the workstation unless you add its cost. Total capacity is shown in the table and bandwidth is per device. [Apple’s MLX tests](https://machinelearning.apple.com/research/mlx-distributed-inference) show how two Macs can use Thunderbolt 5 RDMA. Speed gains depend on the model and parallelization strategy.
 
 ## Appearance

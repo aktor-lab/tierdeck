@@ -112,7 +112,7 @@ function sheetCaption(id){
 const snapshot=()=>({devices,mode,host,images,...(profile()?{plan}:{})});
 let primary=snapshot();
 function loadSheet(id){
- if(profiles[id]&&!sheets.boards[id])sheets.boards[id]={revision:3,devices:modelDevices(profiles[id]),mode:'buy',host:0,images:true};
+ if(profiles[id]&&!sheets.boards[id])sheets.boards[id]={revision:4,devices:modelDevices(profiles[id]),mode:'buy',host:0,images:true};
  const data=id==='base'?primary:sheets.boards[id];
  if(!data)return;
  if(profiles[id])updateModelBoard(profiles[id],data);
@@ -298,7 +298,7 @@ function photoPicker(old){
 }
 
 const src=d=>d.file?.startsWith('local:')?localPhotos.get(d.file):photos[d.file]||'photos/'+d.file;
-const bounds={"pro6000.jpg": [1.10747, 2.31561, 0.49889, 0.50926], "5090.jpg": [1.0, 2.09407, 0.5, 0.5], "pro5000.jpg": [1.28205, 2.84553, 0.5, 0.5], "pro4500.jpg": [1.11024, 2.46503, 0.5, 0.50071], "6000ada.png": [1.1713, 2.57235, 0.49188, 0.5125], "4090.jpg": [1.02128, 2.1307, 0.49942, 0.49262], "3090.png": [1.2542, 2.69231, 0.50045, 0.49911], "studio.jpg": [2.25564, 4.61538, 0.5, 0.50159], "a6000.jpg": [1.2952, 2.87081, 0.50021, 0.49938], "5080.jpg": [1.01971, 2.13675, 0.49567, 0.50068], "spark.jpg": [1.11888, 3.2, 0.5, 0.52292], "7900xtx.webp": [1.12404, 2.38695, 0.49854, 0.54774], "5070ti.jpg": [1.13893, 2.61462, 0.5, 0.52033], "5060ti.jpg": [1.18299, 2.25352, 0.50078, 0.50208], "halo.jpg": [1.11524, 3.86266, 0.50278, 0.5], "4080super.jpg": [1.00799, 2.09594, 0.5022, 0.50274], "7900xt.jpg": [1.26783, 2.76339, 0.49625, 0.51611], "mini.jpg": [1.54341, 3.85542, 0.5, 0.50069], "4070tis.jpg": [1.11024, 2.61111, 0.5, 0.49929], "9070xt.webp": [1.07632, 2.39161, 0.50037, 0.49708], "4060ti.jpg": [1.21065, 1.86916, 0.5, 0.4995], "a770.jpg": [1.10375, 2.44499, 0.491, 0.4665], "5070.jpg": [1.02775, 2.07469, 0.5015, 0.503], "4070s.png": [1.23314, 2.45524, 0.50026, 0.43981], "3060.jpg": [1.17509, 2.10526, 0.5005, 0.50062], "r9700.jpg": [1.08992, 2.43902, 0.48375, 0.56], "b70.jpg": [1.04869, 2.28756, 0.51982, 0.36757], "b60.webp": [1.00946, 2.26148, 0.5, 0.5], "gx10.jpg": [1.90476, 5.38117, 0.5, 0.50079], "evox2.jpg": [1.03114, 0.8722, 0.50056, 0.50477], "b65.webp": [1.00946, 2.26148, 0.5, 0.5]};
+const bounds={"station.jpg":[1.41,1.135,.5,.5],"pro6000.jpg": [1.10747, 2.31561, 0.49889, 0.50926], "5090.jpg": [1.0, 2.09407, 0.5, 0.5], "pro5000.jpg": [1.28205, 2.84553, 0.5, 0.5], "pro4500.jpg": [1.11024, 2.46503, 0.5, 0.50071], "6000ada.png": [1.1713, 2.57235, 0.49188, 0.5125], "4090.jpg": [1.02128, 2.1307, 0.49942, 0.49262], "3090.png": [1.2542, 2.69231, 0.50045, 0.49911], "studio.jpg": [2.25564, 4.61538, 0.5, 0.50159], "a6000.jpg": [1.2952, 2.87081, 0.50021, 0.49938], "5080.jpg": [1.01971, 2.13675, 0.49567, 0.50068], "spark.jpg": [1.11888, 3.2, 0.5, 0.52292], "7900xtx.webp": [1.12404, 2.38695, 0.49854, 0.54774], "5070ti.jpg": [1.13893, 2.61462, 0.5, 0.52033], "5060ti.jpg": [1.18299, 2.25352, 0.50078, 0.50208], "halo.jpg": [1.11524, 3.86266, 0.50278, 0.5], "4080super.jpg": [1.00799, 2.09594, 0.5022, 0.50274], "7900xt.jpg": [1.26783, 2.76339, 0.49625, 0.51611], "mini.jpg": [1.54341, 3.85542, 0.5, 0.50069], "4070tis.jpg": [1.11024, 2.61111, 0.5, 0.49929], "9070xt.webp": [1.07632, 2.39161, 0.50037, 0.49708], "4060ti.jpg": [1.21065, 1.86916, 0.5, 0.4995], "a770.jpg": [1.10375, 2.44499, 0.491, 0.4665], "5070.jpg": [1.02775, 2.07469, 0.5015, 0.503], "4070s.png": [1.23314, 2.45524, 0.50026, 0.43981], "3060.jpg": [1.17509, 2.10526, 0.5005, 0.50062], "r9700.jpg": [1.08992, 2.43902, 0.48375, 0.56], "b70.jpg": [1.04869, 2.28756, 0.51982, 0.36757], "b60.webp": [1.00946, 2.26148, 0.5, 0.5], "gx10.jpg": [1.90476, 5.38117, 0.5, 0.50079], "evox2.jpg": [1.03114, 0.8722, 0.50056, 0.50477], "b65.webp": [1.00946, 2.26148, 0.5, 0.5]};
 function framing(d){
  if(d.custom&&!d.frame)return 'width:100%;height:100%;object-fit:contain';
  const [x,y,a,b]=d.frame||bounds[d.file];
@@ -307,7 +307,7 @@ function framing(d){
 const art=d=>d.file&&src(d)?'<span class="art"><img alt="" draggable="false" style="'+framing(d)+'" src="'+esc(src(d))+'"></span>':'';
 const priceBadge=d=>'<span class="price"><strong>'+money(total(d))+'</strong><span>'+esc(d.override||host?costKind(d):d.market==='Used'?(samples(d)?'Used · '+samples(d).length+' ads':'Used · 1 ad'):d.market==='Preorder'?'Preorder':costKind(d))+'</span></span>';
 const memoryLabel=d=>(d.count?d.count+'×':'')+num(d.gb)+' GB';
-const metrics=d=>'<span class="metrics"><span>'+icon('memory')+memoryLabel(d)+' '+d.type+(d.count?'':per(d))+'</span><span>'+icon('speed')+num(d.bw)+' GB/s'+per(d)+'</span></span>';
+const metrics=d=>'<span class="metrics"><span>'+icon('memory')+memoryLabel(d)+' '+d.type+(d.count?'':per(d))+'</span><span>'+icon('speed')+num(d.bw)+' GB/s'+per(d)+'</span>'+(d.hostGB?'<span>'+icon('memory')+d.hostGB+' GB host</span>':'')+'</span>';
 const meta=d=>esc(d.vendor)+(d.variant?' · '+esc(d.variant):'');
 const pill=t=>'<span class="pill" style="--t:'+colors[t]+'">'+t+'</span>';
 
@@ -364,12 +364,13 @@ function quoteInfo(d){
  return (d.listed?'<small>Listed '+esc(d.listed)+' · German asking price</small>':'')+(d.alternative?'<p>'+link(d.alternative[1],esc(d.alternative[2]||'Retail comparison')+' · '+money(d.alternative[0]))+' <button id="altPrice" class="plain">Use price</button></p>':'');
 }
 $('#explainQ4').onclick=$('#fitInfo').onclick;
+let peakBW=1792;
 function card(d){
- return '<button draggable="true" class="card" '+(profile()&&d.reason?'data-reason="'+esc(d.reason)+'" ':'')+'data-id="'+d.id+'" title="'+esc(full(d))+' — '+evidence(d)+'. Select for details or to move."><span class="grip" aria-hidden="true"><i></i></span><span class="meta"><span>'+meta(d)+'</span>'+mark(d)+'</span><span class="name">'+esc(d.name)+'</span>'+art(d)+metrics(d)+'<span class="bwbar"><i style="width:'+Math.min(100,d.bw/17.92)+'%"></i></span>'+stamp(d)+priceBadge(d)+'</button>'
+ return '<button draggable="true" class="card" '+(profile()&&d.reason?'data-reason="'+esc(d.reason)+'" ':'')+'data-id="'+d.id+'" title="'+esc(full(d))+' — '+evidence(d)+'. Select for details or to move."><span class="grip" aria-hidden="true"><i></i></span><span class="meta"><span>'+meta(d)+'</span>'+mark(d)+'</span><span class="name">'+esc(d.name)+'</span>'+art(d)+metrics(d)+'<span class="bwbar"><i style="width:'+Math.min(100,100*d.bw/peakBW)+'%"></i></span>'+stamp(d)+priceBadge(d)+'</button>'
 }
 function matches(d,skipFit=false){
  if(!skipFit&&filters.fit&&fit(d)!==filters.fit)return false;
- const hay=[full(d),fitTitle(d),d.spec==='spark'||d.spec==='gx'?'ASUS Ascent GX10 DGX Spark OEM NVIDIA GB10':d.spec==='r9700'?'Radeon AI Pro R9700':d.spec==='halo'?'GMKtec':'',capacity(d)+' GB',d.gb+' GB',d.bw+' GB/s',d.type,d.type==='Unified'?'UMA shared unified memory':'',d.vendor==='Apple'?(d.spec==='mini'?'mac mini':'mac studio'):'',d.vendor==='NVIDIA'&&/^RTX [345]\d{3}/.test(d.name)?'GeForce':'',d.spec==='halo'?'Strix Halo':'',scope(d),costKind(d),d.note].join(' ').toLowerCase().replace(/[^a-z0-9\u0080-\uffff]/g,'');
+ const hay=[full(d),d.hostGB?'Gigabyte W775-V10-L01 Superchip HBM3e Grace Blackwell 496 GB 748 GB LPDDR5X':'',fitTitle(d),d.spec==='spark'||d.spec==='gx'?'ASUS Ascent GX10 DGX Spark OEM NVIDIA GB10':d.spec==='r9700'?'Radeon AI Pro R9700':d.spec==='halo'?'GMKtec':'',capacity(d)+' GB',d.gb+' GB',d.bw+' GB/s',d.type,d.type==='Unified'?'UMA shared unified memory':'',d.vendor==='Apple'?(d.spec==='mini'?'mac mini':'mac studio'):'',d.vendor==='NVIDIA'&&/^RTX [345]\d{3}/.test(d.name)?'GeForce':'',d.spec==='halo'?'Strix Halo':'',scope(d),costKind(d),d.note].join(' ').toLowerCase().replace(/[^a-z0-9\u0080-\uffff]/g,'');
  return $('#query').value.toLowerCase().trim().split(/\s+/).every(w=>hay.includes(w.replace(/[^a-z0-9\u0080-\uffff]/g,'')))&&(!filters.cap||(total(d)&&total(d)<=+filters.cap))&&(!filters.kind||filters.kind===(d.system?'Full system':'Graphics card'))&&(!filters.vendor||d.vendor===filters.vendor)&&(!filters.type||d.type===filters.type)&&(!filters.gb||capacity(d)>=+filters.gb)&&(!filters.proof||evidence(d)===filters.proof)
 }
 function renderPlan(){
@@ -394,6 +395,7 @@ $('#memoryPlan').onchange=()=>{
  filters.fit='';persist();render()
 };
 function render(){
+ peakBW=Math.max(1792,...devices.map(d=>d.bw||0));
  $('#moveHelp').hidden=view!=='board';
  const labels=manual()?tiers.map(t=>'Tier '+t):legends[mode];
  document.title=sheetName()+' · Tierdeck';
@@ -431,7 +433,7 @@ function drawTable(){
  if(manual()){delete cols.fit;delete cols.proof}
  const val=d=>sort==='gb'?capacity(d):sort==='fit'?fitTitle(d):sort==='bwCost'?bandwidthValue(d):sort==='tier'?tiers.indexOf(d.tier):sort==='proof'?evidence(d):sort==='price'?total(d):d[sort];
  const rows=[...shown].sort((a,b)=>dir*(typeof val(a)==='string'?val(a).localeCompare(val(b),undefined,{numeric:true}):val(a)-val(b)));
- list.innerHTML='<div class="scroll"><table><thead><tr>'+Object.entries(cols).map(([k,v])=>'<th aria-sort="'+(sort===k?(dir===1?'ascending':'descending'):'none')+'"><button data-sort="'+k+'">'+v+icon(sort===k?(dir===1?'up':'down'):'sort')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(d=>'<tr data-id="'+d.id+'"><td>'+pill(d.tier)+'</td><td><button>'+esc(d.name)+'</button><small>'+meta(d)+'</small></td><td>'+num(capacity(d))+' GB'+(d.count?'':per(d))+'</td><td>'+d.type+'</td><td>'+num(d.bw)+' GB/s'+per(d)+'</td>'+(manual()?'':'<td>'+stamp(d)+'</td>')+'<td>'+money(total(d))+'<small>'+esc(costKind(d))+'</small></td><td>'+(bandwidthValue(d)?num(bandwidthValue(d)):'—')+'</td>'+(manual()?'':'<td><span class="evidence">'+mark(d)+evidence(d)+'</span></td>')+'</tr>').join('')+'</tbody></table></div>'
+ list.innerHTML='<div class="scroll"><table><thead><tr>'+Object.entries(cols).map(([k,v])=>'<th aria-sort="'+(sort===k?(dir===1?'ascending':'descending'):'none')+'"><button data-sort="'+k+'">'+v+icon(sort===k?(dir===1?'up':'down'):'sort')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(d=>'<tr data-id="'+d.id+'"><td>'+pill(d.tier)+'</td><td><button>'+esc(d.name)+'</button><small>'+meta(d)+'</small></td><td>'+num(capacity(d))+' GB'+(d.count?'':per(d))+(d.hostGB?'<small>'+d.hostGB+' GB</small>':'')+'</td><td>'+d.type+(d.hostGB?'<small>Host</small>':'')+'</td><td>'+num(d.bw)+' GB/s'+per(d)+(d.hostGB?'<small>'+d.hostBW+' GB/s</small>':'')+'</td>'+(manual()?'':'<td>'+stamp(d)+'</td>')+'<td>'+money(total(d))+'<small>'+esc(costKind(d))+'</small></td><td>'+(bandwidthValue(d)?num(bandwidthValue(d)):'—')+'</td>'+(manual()?'':'<td><span class="evidence">'+mark(d)+evidence(d)+'</span></td>')+'</tr>').join('')+'</tbody></table></div>'
 }
 $('#mode').onchange=e=>{mode=e.target.value;arrange();sort='tier';dir=1;persist();render()};
 $('#compare').onclick=()=>{view='compare';render()};
@@ -583,7 +585,7 @@ function details(d){
 
 const select=(name,label,opts,value,blank='')=>'<label class="field">'+label+'<select name="'+name+'">'+(blank?'<option value="">'+blank+'</option>':'')+opts.map(o=>'<option '+(String(o)===String(value)?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
 $('#filters').onclick=()=>{
- modal('Filter devices','<form>'+select('vendor','Manufacturer',[...new Set(devices.map(d=>d.vendor))].sort(),filters.vendor,'All manufacturers')+(manual()?'':select('fit','Q4 fit',Object.values(fitLabels),fitLabels[filters.fit],'Any fit'))+select('type','Memory type',['VRAM','Unified','RAM'],filters.type,'All types')+select('gb','Minimum capacity in GB',[12,16,20,24,32,48,64,96,128,192,256,384,512],filters.gb,'Any capacity')+(manual()?'':select('proof','Evidence',['Measured','Estimated','Custom'],filters.proof,'All devices'))+select('kind','Purchase',['Full system','Graphics card'],filters.kind,'Cards and systems')+'<label class="field">Maximum total price (€)<input type="number" min="1" name="cap" value="'+esc(filters.cap)+'" placeholder="No limit"></label><div class="actions"><button type="button" class="plain" id="clearFilters" >Clear filters</button><button class="accent">Apply filters</button></div></form>');
+ modal('Filter devices','<form>'+select('vendor','Manufacturer',[...new Set(devices.map(d=>d.vendor))].sort(),filters.vendor,'All manufacturers')+(manual()?'':select('fit','Q4 fit',Object.values(fitLabels),fitLabels[filters.fit],'Any fit'))+select('type','Memory type',['VRAM','Unified','RAM',...(devices.some(d=>d.hostGB)?['HBM']:[])],filters.type,'All types')+select('gb','Minimum capacity in GB',[12,16,20,24,32,48,64,96,128,192,256,384,512],filters.gb,'Any capacity')+(manual()?'':select('proof','Evidence',['Measured','Estimated','Custom'],filters.proof,'All devices'))+select('kind','Purchase',['Full system','Graphics card'],filters.kind,'Cards and systems')+'<label class="field">Maximum total price (€)<input type="number" min="1" name="cap" value="'+esc(filters.cap)+'" placeholder="No limit"></label><div class="actions"><button type="button" class="plain" id="clearFilters" >Clear filters</button><button class="accent">Apply filters</button></div></form>');
  $('#clearFilters').onclick=()=>{dlg.close();filters={};render()};dlg.querySelector('form').onsubmit=e=>{e.preventDefault();filters=Object.fromEntries(new FormData(e.target));filters.fit=Object.keys(fitLabels).find(k=>fitLabels[k]===filters.fit)||'';dlg.close();render()}
 };
 function editor(old){
@@ -632,9 +634,9 @@ function csv(rows){
   const p=profile();
   if(!p)return [];
   const m=memoryEstimate(d,p,plan);
-  return [references[m.source],(p===profiles.deepseek?'Engram · ':'')+p.options[plan.variant],m.need.toFixed(1),m.discrete?plan.ram:'',m.discrete?m.hostNeed.toFixed(1):'',modelNote(d,p,plan)]
+  return [references[m.source],(p===profiles.deepseek?'Engram · ':'')+p.options[plan.variant],m.need.toFixed(1),m.discrete?m.hostGB:'',m.discrete?m.hostNeed.toFixed(1):'',modelNote(d,p,plan),d.hostGB,d.hostBW]
  };
- const table=[['Sheet','Selected tier','Buying tier','Speed tier','Price EUR','Listing type','Purchase','PC cost EUR','Total EUR','Reported tok/s per 1000 EUR','Price reference','Product photo source','Manufacturer','Device','Variant','Capacity GB per device','Type','Peak GB/s per device','Evidence','Reported result','Test conditions','Source','Specs','Notes','Q4 fit estimate','Peak GB/s per 1000 EUR','Listed','Retail comparison EUR','Retail source','Buying rationale','Default price EUR','Default price basis','Used sample size','Individual asks (EUR, date, URL)','Retail availability at check','Comparison label','Concurrent decode','GB10 pricing note','Units','Total nominal GB',...(profile()?['Model reference','Memory plan','Reference GiB in memory','Host RAM GB','Host GiB required for reference','Fit details']:['Model reference'])],...rows.map(d=>[sheetName(),d.tier,d.buy,profile()?'':d.speed,d.price,d.override?'Personal':d.market,scope(d),d.system?0:host,total(d)||'',ratio(d),d.listing,d.credit,d.vendor,d.name,d.variant,d.gb,d.type,d.bw,evidence(d),d.rate,d.test,d.link,specs[d.spec],d.note,fitTitle(d),bandwidthValue(d)||'',d.listed,d.alternative?.[0],d.alternative?.[1],d.reason,d.custom?'':referencePrice(d),d.custom?'Custom':retailNote(d)?d.market:samples(d)?(d.id==='h6'?'2 × used median':'Used median'):d.market+' example',samples(d)?.length,samples(d)?.map(o=>o.join(' ')).join(' | '),retailNote(d),d.alternative?.[2],streamData(d),familySpark(d)?gb10Note:'',d.count||(d.id==='h6'?2:1),d.id==='h6'?48:capacity(d),...(profile()?planColumns(d):[''])])];
+ const table=[['Sheet','Selected tier','Buying tier','Speed tier','Price EUR','Listing type','Purchase','PC cost EUR','Total EUR','Reported tok/s per 1000 EUR','Price reference','Product photo source','Manufacturer','Device','Variant','Capacity GB per device','Type','Peak GB/s per device','Evidence','Reported result','Test conditions','Source','Specs','Notes','Q4 fit estimate','Peak GB/s per 1000 EUR','Listed','Retail comparison EUR','Retail source','Buying rationale','Default price EUR','Default price basis','Used sample size','Individual asks (EUR, date, URL)','Retail availability at check','Comparison label','Concurrent decode','GB10 pricing note','Units','Total nominal GB',...(profile()?['Model reference','Memory plan','Reference GiB in memory','Host RAM GB','Host GiB required for reference','Fit details','Included host GB','Host GB/s']:['Model reference'])],...rows.map(d=>[sheetName(),d.tier,d.buy,profile()?'':d.speed,d.price,d.override?'Personal':d.market,scope(d),d.system?0:host,total(d)||'',ratio(d),d.listing,d.credit,d.vendor,d.name,d.variant,d.gb,d.type,d.bw,evidence(d),d.rate,d.test,d.link,specs[d.spec],d.note,fitTitle(d),bandwidthValue(d)||'',d.listed,d.alternative?.[0],d.alternative?.[1],d.reason,d.custom?'':referencePrice(d),d.custom?'Custom':retailNote(d)?d.market:samples(d)?(d.id==='h6'?'2 × used median':'Used median'):d.market+' example',samples(d)?.length,samples(d)?.map(o=>o.join(' ')).join(' | '),retailNote(d),d.alternative?.[2],streamData(d),familySpark(d)?gb10Note:'',d.count||(d.id==='h6'?2:1),d.id==='h6'?48:capacity(d),...(profile()?planColumns(d):[''])])];
  download(new Blob(['\ufeff'+table.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'csv')
 }
 async function renderPoster(rows,layout,title,includePrices=true,preview=false){
@@ -693,8 +695,14 @@ async function renderPoster(rows,layout,title,includePrices=true,preview=false){
     c.restore()
    }
    const b=v+(solo?(includePrices?21:48):photoH);
-   txt(d.name,labelX,b+54,43,ink,700,cardW-26,'center');
-   txt(memoryLabel(d)+'  ·  '+num(d.bw)+' GB/s'+per(d),labelX,b+101,35,secondary,500,cardW-20,'center');
+   if(d.hostGB){
+    txt(d.name,labelX,b+37,40,ink,700,cardW-26,'center');
+    txt(memoryLabel(d)+' HBM · '+num(d.bw)+' GB/s',labelX,b+73,33,secondary,500,cardW-20,'center');
+    txt(d.hostGB+' GB host · '+num(d.hostBW)+' GB/s',labelX,b+109,33,secondary,500,cardW-20,'center')
+   }else{
+    txt(d.name,labelX,b+54,43,ink,700,cardW-26,'center');
+    txt(memoryLabel(d)+'  ·  '+num(d.bw)+' GB/s'+per(d),labelX,b+101,35,secondary,500,cardW-20,'center')
+   }
    if(includePrices){
     const tag=d.override||d.custom?'':d.market==='Preorder'?'preorder':d.market==='Used'||d.market==='Resale'?'used':'';
     txt((total(d)?money(total(d)):'—')+(tag?'  '+tag:''),labelX,b+153,38,dark?'#ff895a':'#ad3706',700,cardW-28,'center')
