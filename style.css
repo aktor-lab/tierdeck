@@ -460,3 +460,12 @@ h1{font-weight:710;letter-spacing:-.05em}
  .largeModel #basis{font-size:.75rem}
 }
 @media(max-width:360px){#memoryPlan select{font-size:.77rem}}
+
+.serving{display:grid;gap:8px}
+.serving small,.gb10Source{color:var(--secondary);font-size:.82rem}
+.serving a{justify-self:start}
+.streamGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:5px}
+.streamGrid div{display:grid;padding:8px 3px;text-align:center;border-radius:9px;background:var(--card);border:1px solid var(--border)}
+.streamGrid strong{font-size:1.04rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.streamGrid small{font-size:.74rem}
+@media(max-width:445px){.streamGrid:has(:nth-child(4)){grid-template-columns:1fr 1fr}}

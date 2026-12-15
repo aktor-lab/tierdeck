@@ -5,7 +5,7 @@ const studioPrice='https://billigxxl.de/produkt/apple-mac-studio-m5-ultra-36-cor
 quotes[38]=[25079,'Retail',studioPrice];
 retailNotes[38]='CompuMac via billigxxl · 80 GPU cores · 512 GB / 1 TB · check delivery before ordering';
 configurations.set(38,{...seed[30],id:'h38',variant:'80-core GPU',gb:512,price:25079,market:'Retail',listing:studioPrice});
-for(const [id,unit,count] of [[39,35,2],[40,13,2],[41,35,4],[42,13,4],[43,0,3],[44,0,6],[45,35,3],[46,13,3],[47,0,2],[48,0,4],[49,30,2]]){
+for(const [id,unit,count] of [[39,13,2],[41,13,4],[43,0,3],[44,0,6],[45,13,3],[47,0,2],[48,0,4],[49,30,2]]){
  const d=seed[unit],price=d.price*count;
  quotes[id]=[price,d.market,d.listing];
  retailNotes[id]=count+' × €'+d.price.toLocaleString('en-US')+' per unit · '+retailNotes[unit]+'. Excludes interconnect and host costs.';
@@ -21,8 +21,19 @@ const references={
  pair:'https://machinelearning.apple.com/research/mlx-distributed-inference',
  spark:'https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw',
  quad:'https://huggingface.co/brandonmusic/DeepSeek-V4.1-Flash-1214-CSF-Flare',
- triple:'https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/discussions/21',
+ triple:'https://huggingface.co/local-inference-lab/DeepSeek-V4.1-Flash-1214-FLARE',
+ single:'https://github.com/SSHdotCodes/glm-5.3-flash-pro6000',
  hybrid:'https://huggingface.co/midagedev/DeepSeek-V4.1-Flash-1214-GGUF'
+};
+// Rates are specific to these runs. Never compare a per-stream result to
+// aggregate output or apply one model's numbers to a different sheet.
+const servingRuns={
+ base:{h0:{basis:'per stream',rates:[[1,618.81],[8,156.8],[32,75.17],[64,45.73]],
+  test:'Basalt RC5 · NVFP4 · DFlash2 · 8K prose · 600 W',link:seed[0].link}},
+ glm:{h47:{basis:'total',rates:[[1,111],[4,241.4],[8,360.2]],
+  test:'Mia-AiLab · EXL3 v2 · 4 bpw · two GPUs · no drafter',link:references.glm}},
+ deepseek:{h48:{basis:'total',rates:[[1,405.6],[4,907.6],[8,1227],[64,3342.2]],
+  test:'Flare CSF · 32K context · four GPUs · adaptive MTP · Engram in host RAM',link:references.quad}}
 };
 const profiles={
  glm:{
@@ -30,24 +41,23 @@ const profiles={
   source:references.glm,caption:'≈160 GB raw · Compact 4-bit or GGUF',
   options:['Compact 4-bit','200 GB GGUF'],
   previous:[[30],[39,40],[18,16,7,35,13,38],[47,43,45,41],[8,0,12,10]],
-  rows:[[30],[39,40,47],[18,16,7,35,13,0],[43,49,38,45,41],[8,12,10]],
+  previous2:[[30],[39,40,47],[18,16,7,35,13,0],[43,49,38,45,41],[8,12,10]],
+  rows:[[47,30],[43,39,0],[18,16,7,13],[49,38,45,41],[8,12,10]],
   reasons:{
    30:'The 256 GB Studio covers both 4-bit examples with one fast memory pool. Check the preorder date before choosing it over a GB10 pair.',
    49:'Two 256 GB Studios over Thunderbolt 5 cost less than the 512 GB version at these prices. GLM already fits on one, so the second is mainly for other workloads.',
-   39:'The less expensive GB10 pair. Enough combined capacity for Q4 if your engine distributes the model efficiently.',
-   40:'Similar memory to the GX10 pair, with more storage per node. The extra cost is hard to recover from this model alone.',
+   39:'Two GB10 nodes have enough combined capacity for the compact 4-bit build when the runtime supports the split. This is the lower-cost CUDA pair.',
    18:'Lowest entry price here for a compact 2-bit build. Check the GPU allocation limit and expect some CPU work.',
    16:'High memory bandwidth for a smaller quant at the reference used price. Verify the seller and available memory.',
    7:'Good bandwidth, but 128 GB still limits the choice of weights. Check preorder availability.',
-   35:'One GB10 is a compact option for a smaller quant. Its lower price beats the branded Spark for this use.',
-   13:'A tuned low-bit engine can work on one Spark. The 4 TB drive does little for a model already in memory.',
+   13:'One GB10 works with a tuned low-bit engine. The compact 4-bit weights exceed its shared memory pool.',
    38:'Plenty of room for long sessions, but twice the capacity buys no extra peak bandwidth over the 256 GB model.',
-   47:'A published 4 bpw EXL3 build fits two 96 GB cards. Excellent for an existing workstation. Buying the pair costs more than three 256 GB Studios before the host.',
-   43:'Fast local memory on each GPU. The cost of three boards and a suitable workstation makes this a specialist choice.',
+   47:'Top pick for shared inference. Both cards can keep the compact 150 GiB build in VRAM, leaving room for cache. The published eight-user run delivered 360.2 tokens/s in total.',
+   43:'A third card buys more cache space for long prompts and parallel sessions. Check three-way sharding support. The pair has a stronger price case for the compact build.',
    45:'Additional space for caches and concurrent requests, with another node and a three-way split to plan.',
    41:'Twice the nodes of the cheaper pair, mainly useful for a larger model or more simultaneous sessions.',
    8:'Fast access to a pool too small for the 109 GB file. Even a 93 GB build leaves little space for macOS.',
-   0:'A hybrid engine can keep part of GLM on this GPU and the remaining experts in system RAM. A second 96 GB card brings compact 4-bit weights within the VRAM budget.',
+   0:'A high-speed option for smaller quants with a GPU expert cache. A published single-card build uses 3.05 bpw. Full 4-bit residency is the reason to step up to two cards.',
    12:'64 GB shared with macOS leaves too little room even for the smaller reference.',
    10:'A strong Qwen pick, but 24 GB holds only a fraction of these weights. The host becomes central to the build.'
   }
@@ -57,25 +67,22 @@ const profiles={
   source:references.deepseek,caption:'≈288 GiB plus 189 GiB of Engram tables',
   options:['SSD','In memory'],
   previous:[[38],[41,42],[45,46],[44,48,30,39,40],[43,13,35,18,0]],
-  rows:[[49],[38,30,45],[46,39,40,43,48],[41,42,47,1,0],[44,13,35,18]],
+  previous2:[[49],[38,30,45],[46,39,40,43,48],[41,42,47,1,0],[44,13,35,18]],
+  rows:[[48,49],[43,38,30],[45,39,47,44],[41,1,0],[13,18]],
   reasons:{
    49:'Two 256 GB Studios cost €2,589 less than the 512 GB model at reference prices, before cables. Thunderbolt 5 RDMA can enable parallel work. Verify that your engine supports this model, sharding and Engram placement together.',
    38:'The simplest high-capacity Mac. No network split, one OS and one allocation limit. Still use SSD-backed Engram to leave room for cache and applications.',
    30:'Best lower-cost Mac option if you accept stronger compression. A published mixed-bit 1214 run used about 201 GiB of weights and SSD-backed Engram on one 256 GB Studio.',
-   45:'Three GX10s cover the estimated 4-bit working set with external Engram at a lower price than the Mac pair. Verify that the runtime supports three-way sharding.',
-   46:'A 384 GB cluster is worth considering for existing Spark owners. A balanced three-way split and fast local storage matter more than extra SSD capacity.',
-   39:'Two GX10s offer an economical GB10 route with a smaller quant. Confirm compatibility with the dual-Spark runtime and allow disk space for the tables.',
-   40:'A specific 2.9 bpw build targets two Sparks with SSD-backed Engram. The larger reference needs additional memory.',
-   43:'A published TP3 setup runs this model. A conservative budget leaves a small fraction of weights for host RAM. The exact spill depends on packing and cache settings.',
-   48:'Four cards can hold the core weights while the host serves Engram. A published Flare setup uses this arrangement. Attractive for existing workstations, expensive to buy new.',
-   41:'A fourth node adds cache space but raises the system price above both Mac options. It may help if the engine requires a four-way split.',
-   42:'Four nodes leave more room for longer sessions. The extra cost is substantial compared with three nodes using SSD-backed Engram.',
-   47:'Two cards plus fast system RAM can work in a hybrid engine. A significant share of the core weights still runs through the host even with the table on SSD.',
+   45:'Three GB10 nodes cover the estimated 4-bit working set with external Engram for less than the Mac pair. Check support for three-way sharding.',
+   39:'A published 2.9 bpw build targets two Sparks with SSD-backed Engram. The larger 4-bit reference needs more memory.',
+   43:'A strong serving choice for up to 16 concurrent requests in the linked Flare configuration. Its compressed expert scales can beat our conservative memory estimate. Four cards leave more cache space.',
+   48:'First choice for high concurrency. Four cards keep the core weights in VRAM while host RAM serves the Engram tables. The linked 32K run delivered 1,227 tokens/s in total across eight streams.',
+   41:'A fourth GB10 adds cache space and enables a four-way split. It also brings the price above both Mac options.',
+   47:'Two fast GPUs with a high-bandwidth CPU platform can be a useful hybrid setup. Frequent access to host experts still limits concurrent performance.',
    1:'A published Q3 example pairs a 5090 with 256 GB of RAM and NVMe. The host carries most experts, so CPU and memory bandwidth dominate the buying decision.',
    0:'One card can contribute 96 GB alongside a large RAM pool. Most core weights still need host memory, making this a better reuse option than a new purchase.',
-   44:'Six cards offer ample capacity. The platform, power and cooling costs are difficult to justify for this model alone.',
+   44:'An option for very large cache budgets. Six GPUs require a specialist platform and compatible sharding. The four-card deployment has much stronger published evidence.',
    13:'A single Spark needs a much smaller working set. A second node opens up a documented compressed route.',
-   35:'Consider this as one node in a larger cluster. The 128 GB pool is too small for either reference alone.',
    18:'Engram offload alone cannot squeeze this model into a single 128 GB pool. Further expert paging would depend heavily on storage.'
   }
  }
@@ -130,39 +137,65 @@ function modelDevices(p){
   const tier='SABCD'[t];
   const why=d.count?(d.system?'A distributed backend must shard the weights between machines. Network traffic and duplicated buffers can limit performance.':'Each GPU needs a separate allocation. Check PCIe topology, cooling and power before planning the build.'):
    d.system?'Shared memory also serves the OS and applications. Check what the engine can actually allocate.':'The price covers the card. Host RAM, CPU bandwidth and the PCIe link matter when weights spill over.';
+  const run=servingRuns[p===profiles.glm?'glm':'deepseek'][d.id];
+  if(run)Object.assign(d,{rate:run.rates[0][1]+' tok/s · one stream',test:run.test,link:run.link});
   return {...d,tier,buy:tier,speed:tier,reason:p.reasons[i],why}
  })).map((d,i)=>({...d,buyOrder:i,speedOrder:i}))
 }
-// Upgrade untouched orders. If someone moved a card, retain their order and
-// append new configurations to their suggested tiers. Always keep notes/prices.
-function updateModelBoard(p,board){
- if(board.revision===2)return;
- const fresh=modelDevices(p),saved=new Map(board.devices.map(d=>[d.id,d]));
- const previous=p.previous.flat().map(n=>'h'+n);
- const existing=board.devices.filter(d=>!d.custom).sort((a,b)=>a.buyOrder-b.buyOrder);
- const edited=existing.some((d,i)=>previous[i]!==d.id||d.buy!=='SABCD'[p.previous.findIndex(row=>row.includes(+d.id.slice(1)))]);
- for(const d of fresh){
-  const old=saved.get(d.id);
-  if(!old)continue;
-  d.note=old.note||'';
-  if(old.override){d.price=old.price;d.override=true}
+// Retain both sets of user notes and the edited variant's placement. In
+// case of competing prices, save the other amount in the merged notes.
+const oldVariants={h13:'h35',h39:'h40',h41:'h42',h45:'h46'};
+function mergeStarters(fresh,oldDevices,prior,axes){
+ const saved=new Map(oldDevices.map(d=>[d.id,d]));
+ const rank=(rows,d)=>'SABCD'[rows.findIndex(row=>row.includes(+d.id.slice(1)))];
+ const changed={};
+ for(const axis of axes){
+  const rows=prior[axis],ids=rows.flat().map(n=>'h'+n);
+  const oldOrder=oldDevices.filter(d=>!d.custom).sort((a,b)=>a[axis+'Order']-b[axis+'Order']);
+  changed[axis]=oldOrder.some((v,i)=>v.id!==ids[i]||v[axis]!==rank(rows,v))
  }
- const updated=new Map(fresh.map(d=>[d.id,d]));
- const preserve=edited||board.devices.some(d=>d.custom);
- board.devices=preserve?[
-  ...board.devices.map(old=>updated.has(old.id)?{...updated.get(old.id),buy:old.buy,tier:old.buy,buyOrder:old.buyOrder}:old),
-  ...fresh.filter(d=>!saved.has(d.id)).map((d,i)=>({...d,buyOrder:board.devices.length+i}))
- ]:fresh;
- board.revision=2
+ const merged=fresh.map(d=>{
+  const main=saved.get(d.id),alt=saved.get(oldVariants[d.id]);
+  const chosen=main||alt;
+  if(!chosen)return {...d,buyOrder:oldDevices.length+d.buyOrder};
+  const priced=main?.override?main:alt?.override?alt:null;
+  if(priced){d.price=priced.price;d.override=true}
+  const notes=[chosen.note];
+  if(main&&alt){
+   if(alt.note&&alt.note!==main.note)notes.push(alt.name+' · '+alt.note);
+   if(main.override&&alt.override&&main.price!==alt.price)notes.push(alt.name+' · saved price €'+alt.price)
+  }
+  d.note=notes.filter(Boolean).join('\n');
+  for(const axis of axes){
+   if(!changed[axis])continue;
+   const rows=prior[axis];
+   const pick=main&&alt&&main[axis]===rank(rows,main)&&alt[axis]&&alt[axis]!==rank(rows,alt)?alt:chosen;
+   d[axis]=pick[axis];d[axis+'Order']=pick[axis+'Order']
+  }
+  d.tier=d.buy;
+  return d
+ });
+ merged.push(...oldDevices.filter(d=>d.custom));
+ for(const axis of axes){
+  const order=axis+'Order';
+  [...merged].sort((a,b)=>a[order]-b[order]).forEach((d,i)=>d[order]=i)
+ }
+ return merged
+}
+function updateModelBoard(p,board){
+ if(board.revision===3)return;
+ const buy=board.revision===2?p.previous2:p.previous;
+ board.devices=mergeStarters(modelDevices(p),board.devices,{buy},['buy']);
+ board.revision=3
 }
 function modelLinks(d,p,plan){
  const ref=memoryEstimate(d,p,plan).source;
- const extra=d.id==='h49'?'pair':p===profiles.deepseek?({h30:'mac',h40:'spark',h39:'spark',h48:'quad',h43:'triple',h1:'hybrid'})[d.id]:null;
+ const extra=d.id==='h49'?'pair':p===profiles.deepseek?({h30:'mac',h39:'spark',h48:'quad',h43:'triple',h1:'hybrid'})[d.id]:d.id==='h0'?'single':null;
  return '<p>'+link(references[ref],'Weight reference')+(extra?' · '+link(references[extra],extra==='pair'?'Apple’s RDMA tests':'Deployment example'):'')+'</p>'
 }
 function modelGuide(p){
  const deep=p===profiles.deepseek;
- return '<h3>'+p.title+'</h3><p>Buying tiers weigh capacity, German asking prices, local bandwidth and setup complexity. Changing memory assumptions updates fit labels and filters while preserving your ranking.</p>'+
+ return '<h3>'+p.title+'</h3><p>Buying tiers weigh concurrent throughput, weight residency, bandwidth, setup complexity and German asking prices. Fast GPU systems earn more credit when the core weights stay on the cards. A benchmark describes the linked runtime and settings. Changing memory assumptions updates fit labels and filters while preserving your ranking.</p>'+
  (deep?'<h3>Engram and the working set</h3><p>The '+link(references.deepseek,'oQ4e reference')+' has 476.8 GiB of weights. The n-gram lookup tables account for 188.8 GiB. With SSD-backed lookups, about 288 GiB remain before runtime buffers. The full download still takes about 512 GB. Different quantizations have different table sizes.</p>'+
  '<p>Choose In memory to count the tables too. A discrete GPU can leave the tables in host RAM if the runtime allows it. On a Mac or GB10, CPU and GPU share one pool. Offloading experts is more bandwidth-intensive than fetching sparse table rows.</p>'+
  '<p>Smaller options include a '+link(references.mac,'201 GiB mixed-bit Mac build')+' with tables on disk and a '+link(references.spark,'2.9 bpw dual-Spark build')+'. A '+link(references.quad,'four-GPU deployment')+' keeps the tables in host RAM. These examples use different engines and precisions.</p>':
@@ -170,5 +203,6 @@ function modelGuide(p){
  '<p>Compact uses a '+link(references.glm,'150 GiB EXL3 build')+' on NVIDIA and GB10, a '+link(references.mlx,'177.6 GB MLX build')+' on Apple and the '+link(references.gguf,'200 GB GGUF')+' elsewhere. Choose 200 GB GGUF to compare the same file on every setup. The smaller example is 109 GB UD-Q2_K_XL.</p>')+
  '<h3>How to read the fit labels</h3><p>The estimate treats device capacities as GiB and reserves 10% in each pool for the OS, cache and buffers. Q4 + RAM shows the estimated GiB of weights that need a separate host, rounded up. The RAM selector only affects VRAM cards. Use Add PC cost to include that machine in the price. Smaller quant checks a lighter weight budget, with possible quality and speed tradeoffs.</p>'+
  '<h3>Two Macs over Thunderbolt</h3><p>'+link(references.pair,'Apple tested MLX over Thunderbolt 5 RDMA')+' with two cables. Tensor parallelism can speed up decoding. A pipeline split may mainly increase capacity. These tests used other models. Confirm support for the exact checkpoint and split before buying.</p>'+
+ '<p>'+gb10Note+'</p>'+
  '<p>Prices cover the listed devices at December 2026 German reference prices. Multi-unit prices exclude cables, switches and host PCs. Capacity is total, bandwidth is per unit. A cluster needs software that can divide the model.</p>'
 }
