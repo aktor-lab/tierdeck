@@ -1,5 +1,8 @@
 const $=s=>document.querySelector(s), list=$('#list'), dlg=$('#dialog');
 const icons={
+ system:'M3 4h18v13H3zM12 17v4M8 21h8',
+ light:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
+ dark:'M20.5 14a9 9 0 0 1-10.5-11A9.2 9.2 0 1 0 20.5 14Z',
  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  undo:'M9 5 3 11l6 6M4 11h10q7 0 7 8',
@@ -17,6 +20,21 @@ const icons={
 const icon=k=>'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showAppearance(){
+ const choice=appearance.preference;
+ $('#theme').innerHTML=icon(choice);
+ $('#theme').title='Appearance · '+appearance.labels[choice];
+ $('#theme').setAttribute('aria-label',$('#theme').title);
+ dlg.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeChoice===choice));
+ if(dlg.open&&$('#posterPreview'))$('#posterTitle').dispatchEvent(new Event('input'))
+}
+document.addEventListener('appearancechange',showAppearance);
+$('#theme').onclick=()=>{
+ modal('Appearance','<div class="themeOptions">'+Object.entries(appearance.labels).map(([v,label])=>'<button data-theme-choice="'+v+'">'+icon(v)+label+'</button>').join('')+'</div><p>System follows your browser or device. PNG exports use the current theme.</p>');
+ showAppearance();
+ dlg.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{appearance.choose(b.dataset.themeChoice);dlg.close()})
+};
+showAppearance();
 const colors={S:'#ff7746',A:'#ffb477',B:'#ffda91',C:'#a9ddcc',D:'#b9caeb'},tiers=Object.keys(colors);
 const legends={
  speed:['Top single-user throughput','Very fast with a tuned engine','Strong interactive speed','Workable with compromises','More offload or a slower backend'],
@@ -76,18 +94,35 @@ try{
  const stored=JSON.parse(localStorage.getItem(sheetsKey));
  if(stored?.names?.base&&stored.names[stored.active])sheets=stored
 }catch{}
-const sheetName=()=>sheets.names[sheets.active],manual=()=>sheets.active!=='base';
+const starters={base:defaultTitle,glm:profiles.glm.title,deepseek:profiles.deepseek.title};
+sheets.names={...starters,...sheets.names};
+const sheetName=()=>sheets.names[sheets.active],manual=()=>!Object.hasOwn(starters,sheets.active);
+const profile=()=>profiles[sheets.active];
+const defaultFit={room:'Q4 headroom',tight:'Tight fit',cpu:'CPU offload'};
+const largeFit={room:'Q4 candidate',tight:'Smaller quant',cpu:'Needs more RAM'};
+let fitLabels=defaultFit;
+function sheetCaption(id){
+ const p=profiles[id];
+ return p?'Estimated picks · '+p.q4+' GB at Q4':id==='base'?'Buying picks, speed and measured value':'Personal sheet'
+}
 const snapshot=()=>({devices,mode,host,images});
 let primary=snapshot();
 function loadSheet(id){
+ if(profiles[id]&&!sheets.boards[id])sheets.boards[id]={devices:modelDevices(profiles[id]),mode:'buy',host:0,images:true};
  const data=id==='base'?primary:sheets.boards[id];
  if(!data)return;
  sheets.active=id;({devices,mode,host,images}=data);
+ fitLabels=profile()?largeFit:defaultFit;
  historyStack.length=0;sort='tier';dir=1;view='board';filters={};$('#query').value='';arrange()
 }
-if(manual())loadSheet(sheets.active);
+const entryURL=new URL(location.href),requested=entryURL.searchParams.get('model');
+if(Object.hasOwn(starters,requested)){
+ loadSheet(requested);
+ entryURL.searchParams.delete('model');
+ try{history.replaceState(null,'',entryURL)}catch{}
+}else if(sheets.active!=='base')loadSheet(sheets.active);
 function sheetMenu(){
- modal('Your sheets','<p>Saved in this browser. Each sheet keeps its own rankings, notes and prices.</p><div class="sheetList">'+Object.entries(sheets.names).map(([id,name])=>'<button data-sheet="'+esc(id)+'" aria-pressed="'+(sheets.active===id)+'">'+esc(name)+(id===sheets.active?icon('check'):'')+'</button>').join('')+'</div>'+
+ modal('Your sheets','<p>Saved in this browser. Each sheet keeps its own rankings, notes and prices.</p><div class="sheetList">'+Object.entries(sheets.names).map(([id,name])=>'<button data-sheet="'+esc(id)+'" aria-pressed="'+(sheets.active===id)+'"><span>'+esc(name)+'<small>'+sheetCaption(id)+'</small></span>'+(id===sheets.active?icon('check'):'')+'</button>').join('')+'</div>'+
  '<form id="renameForm"><label class="field">Current sheet name<input id="sheetTitle" required maxlength="60" value="'+esc(sheetName())+'"></label><div class="actions">'+(manual()?'<button type="button" class="danger" id="deleteSheet">Delete</button>':'')+'<button type="submit" id="renameSheet">Rename</button></div></form>'+
  '<button class="accent option" id="newSheet">'+icon('plus')+'New sheet for another model</button>');
  dlg.querySelectorAll('[data-sheet]').forEach(b=>b.onclick=()=>{loadSheet(b.dataset.sheet);dlg.close();persist();render()});
@@ -100,11 +135,12 @@ function sheetMenu(){
   $('#back').onclick=sheetMenu;$('#removeSheet').onclick=()=>{delete sheets.names[sheets.active];delete sheets.boards[sheets.active];loadSheet('base');dlg.close();persist();render()}
  };
  $('#newSheet').onclick=()=>{
-  modal('New model sheet','<form id="createForm"><label class="field">Model or sheet name<input id="newName" required maxlength="60" placeholder="Enter a model name"></label><p>Start from this hardware list and your current order. Qwen-specific tests, fit labels and notes stay on the original sheet. Rank the hardware for your model.</p><div class="actions"><button type="button" id="back">Back</button><button class="accent">Create sheet</button></div></form>');
+  modal('New model sheet','<form id="createForm"><label class="field">Model or sheet name<input id="newName" required maxlength="60" placeholder="Enter a model name"></label><p>Start from this hardware list and your current order. Model-specific tests, fit labels and notes stay on the original sheet. Rank the hardware for your model.</p><div class="actions"><button type="button" id="back">Back</button><button class="accent">Create sheet</button></div></form>');
   $('#back').onclick=sheetMenu;
   $('#createForm').onsubmit=e=>{
    e.preventDefault();const title=$('#newName').value.trim();if(!title)return;
    const id='s'+Date.now(),copy=structuredClone(snapshot());
+   copy.origin=profile()?sheets.active:sheets.boards[sheets.active]?.origin;
    for(const d of copy.devices){d.note='';for(const k of ['rate','test','link','category','why','reason'])delete d[k]}
    sheets.names[id]=title;sheets.boards[id]=copy;loadSheet(id);dlg.close();persist();render();toast('New ranking ready')
   }
@@ -113,7 +149,7 @@ function sheetMenu(){
 $('#sheets').onclick=sheetMenu;
 function persist(){
  try{
-  if(manual())sheets.boards[sheets.active]=snapshot();
+  if(sheets.active!=='base')Object.assign(sheets.boards[sheets.active],snapshot());
   else{primary=snapshot();localStorage.setItem(key,JSON.stringify({priceRevision:4,...primary}))}
   localStorage.setItem(sheetsKey,JSON.stringify(sheets));releaseUnusedPhotos().catch(()=>{});$('#save').innerHTML=icon('check')+'Saved in this browser'}
  catch{$('#save').textContent='Browser storage unavailable. Export to keep changes.'}
@@ -124,7 +160,7 @@ function change(fn,message){
  fn();devices.forEach((d,i)=>{d[mode]=d.tier;d[mode+'Order']=i});persist();render();toast(message)
 }
 const full=d=>[d.vendor,d.name,d.variant].filter(Boolean).join(' · ');
-const per=d=>d.id==='h6'?' each':'';
+const per=d=>d.count||d.id==='h6'?' each':'';
 const evidence=d=>manual()?'Personal':d.rate?'Measured':d.custom?'Custom':'Estimated';
 const mark=d=>manual()?'':'<i class="mark '+(d.rate?'marked':'')+'" title="'+evidence(d)+'" aria-label="'+evidence(d)+'"></i>';
 const num=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
@@ -132,8 +168,8 @@ const money=n=>n?'€'+num(n):'Set price';
 const total=d=>d.price?d.price+(d.system?0:host):0;
 const rateNum=d=>parseFloat(d.rate)||0;
 const ratio=(d,cost=total(d))=>!cost||!rateNum(d)?'—':(rateNum(d)*1000/cost).toFixed(1)+(d.id==='h10'?'–'+(125000/cost).toFixed(1):'');
-const scope=d=>d.system?'System':d.id==='h6'?'GPU pair':'GPU';
-const costKind=d=>(d.override?'Your price':d.market||'Custom')+' '+(host&&!d.system?'build':(d.system?'system':scope(d)));
+const scope=d=>d.count?(d.system?'Cluster':'GPU set'):d.system?'System':d.id==='h6'?'GPU pair':'GPU';
+const costKind=d=>(d.override?'Your price':d.market||'Custom')+' '+(host&&!d.system?'build':(d.count&&d.system?'cluster':d.system?'system':scope(d)));
 // Device photos never leave the browser. Boards and undo snapshots store only IDs.
 const localPhotos=new Map();
 let photoDB;
@@ -264,16 +300,18 @@ function framing(d){
 }
 const art=d=>d.file&&src(d)?'<span class="art"><img alt="" draggable="false" style="'+framing(d)+'" src="'+esc(src(d))+'"></span>':'';
 const priceBadge=d=>'<span class="price"><strong>'+money(total(d))+'</strong><span>'+esc(d.override||host?costKind(d):d.market==='Used'?(samples(d)?'Used · '+samples(d).length+' ads':'Used · 1 ad'):d.market==='Preorder'?'Preorder':costKind(d))+'</span></span>';
-const metrics=d=>'<span class="metrics"><span>'+icon('memory')+num(d.gb)+' GB '+d.type+per(d)+'</span><span>'+icon('speed')+num(d.bw)+' GB/s'+per(d)+'</span></span>';
+const metrics=d=>'<span class="metrics"><span>'+icon('memory')+num(capacity(d))+' GB '+d.type+(d.count?'':per(d))+'</span><span>'+icon('speed')+num(d.bw)+' GB/s'+per(d)+'</span></span>';
 const meta=d=>esc(d.vendor)+(d.variant?' · '+esc(d.variant):'');
 const pill=t=>'<span class="pill" style="--t:'+colors[t]+'">'+t+'</span>';
-const fitLabels={room:'Q4 headroom',tight:'Tight fit',cpu:'CPU offload'};
+
 function fit(d){
+ if(profile())return modelFit(d,profile());
  if(d.id==='h6')return 'room';
  if(d.type!=='VRAM')return d.gb>=48?'room':'tight';
  return d.gb>=32?'room':d.gb>=24?'tight':'cpu'
 }
 function fitNote(d){
+ if(profile())return modelNote(d,profile());
  if(d.id==='h6')return 'Split the model across both cards in a supported engine. Each card has its own memory bus and cache. No automatic 48 GB pool.';
  if(d.type!=='VRAM')return fit(d)==='room'?'A shared pool with room for a typical Q4 session. Reserve memory for the OS, applications and cache.':'The OS also uses this memory. Choose a smaller build or a short context and watch for swapping.';
  if(d.gb>=48)return 'Enough capacity for the reference 4-bit files and a moderate cache. The engine may still keep the sparse table on the host.';
@@ -283,7 +321,7 @@ function fitNote(d){
 }
 const fitTitle=d=>manual()?'':d.id==='h6'?'Split across GPUs':fitLabels[fit(d)];
 const stamp=d=>manual()?'':'<span class="fit '+fit(d)+'" title="'+esc(fitNote(d))+'">'+fitTitle(d)+'</span>';
-const bandwidthValue=d=>total(d)&&d.id!=='h6'?Math.round(1000*d.bw/total(d)):0;
+const bandwidthValue=d=>total(d)&&!d.count&&d.id!=='h6'?Math.round(1000*d.bw/total(d)):0;
 function fitControls(){
  const pool=devices.filter(d=>(view!=='compare'||d.rate)&&matches(d,true));
  $('#fitOptions').innerHTML=Object.entries({all:'All',...fitLabels}).map(([k,v])=>'<button class="'+k+'" data-fit="'+k+'" aria-pressed="'+((filters.fit||'all')===k)+'">'+v+' <small>'+pool.filter(d=>k==='all'||fit(d)===k).length+'</small></button>').join('');
@@ -292,14 +330,14 @@ $('#fitOptions').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  filters.fit=b.dataset.fit==='all'||filters.fit===b.dataset.fit?'':b.dataset.fit;render()
 };
-const fitGuide=()=>'<h3>What fits at 4-bit?</h3><p>Assume one user, roughly 8K context and a conventional 4-bit build. These labels are planning estimates. A linked test may use a different recipe.</p><p>The '+link('https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_M','Unsloth UD-Q4_K_M')+' files total about 35 GB. In a '+link('https://radeon-arena.com/blog/model-qwen4-35b-a3b/','single R9700 test')+', llama.cpp left a 10.7 GiB lookup table in host memory. About 22 GiB of weights went to the GPU before cache and buffers. Keeping this sparse table on the host is different from running expert layers on the CPU.</p>'+
+const fitGuide=()=>profile()?modelGuide(profile()):'<h3>What fits at 4-bit?</h3><p>Assume one user, roughly 8K context and a conventional 4-bit build. These labels are planning estimates. A linked test may use a different recipe.</p><p>The '+link('https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_M','Unsloth UD-Q4_K_M')+' files total about 35 GB. In a '+link('https://radeon-arena.com/blog/model-qwen4-35b-a3b/','single R9700 test')+', llama.cpp left a 10.7 GiB lookup table in host memory. About 22 GiB of weights went to the GPU before cache and buffers. Keeping this sparse table on the host is different from running expert layers on the CPU.</p>'+
  '<h3 class="room">Q4 headroom</h3><p>32 GB or more of VRAM with the table on the host, a supported two-card split, or at least 48 GB of unified memory. 32 GB does not hold the entire reference file.</p><h3 class="tight">Tight fit</h3><p>24 GB cards can work with a compact build and modest cache. Unified memory below 48 GB also has to accommodate the OS.</p><h3 class="cpu">CPU offload</h3><p>Below 24 GB of VRAM, plan for expert layers to run on the CPU. Special formats can reduce the footprint. A 16 GB result from a tuned hybrid engine is a poor guide to a standard GPU-only setup.</p><h3>Why bandwidth matters</h3><p>About 3B parameters are active per token. Moving their weights can limit generation. Bars show theoretical GB/s against 1,792 GB/s per device. Shared memory, CPU offload, kernel efficiency and speculative decoding change actual speed. In Table, sort by GB/s per €1,000 to compare bandwidth within a fit group. The two-card setup has no single combined bus.</p>';
 $('#fitInfo').onclick=()=>modal('Memory fit and bandwidth',fitGuide());
 const retailNote=d=>d.custom?'':retailNotes[+d.id.slice(1)];
 const samples=d=>d.custom?null:priceSamples[d.id==='h6'?10:+d.id.slice(1)];
 function priceInfo(d){
  const offers=samples(d),pair=d.id==='h6',base=money(quotes[+d.id.slice(1)][0]);
- const label=offers&&!retailNote(d)?(pair?'2 × single GPU median':'Used median')+' · '+base:link(d.listing,d.market+' reference · '+base);
+ const label=offers&&!retailNote(d)?(pair?'2 × single GPU median':'Used median')+' · '+base:link(d.listing,d.count?'Unit listing · '+money(quotes[+d.id.slice(1)][0]/d.count):d.market+' reference · '+base);
  const heading='<p class="refline">'+label+' <button id="useRef" class="plain">Use reference</button></p>'+(retailNote(d)?'<small class="seller">'+esc(retailNote(d))+'</small>':d.market==='Used'&&!offers?'<small>Single private listing · unverified</small>':'');
  if(!offers)return heading;
  const spread=money(offers[0][0])+'–'+money(offers.at(-1)[0]);
@@ -312,12 +350,12 @@ function quoteInfo(d){
 }
 $('#explainQ4').onclick=$('#fitInfo').onclick;
 function card(d){
- return '<button draggable="true" class="card" data-id="'+d.id+'" title="'+esc(full(d))+' — '+evidence(d)+'. Select for details or to move."><span class="grip" aria-hidden="true"><i></i></span><span class="meta"><span>'+meta(d)+'</span>'+mark(d)+'</span><span class="name">'+esc(d.name)+'</span>'+art(d)+metrics(d)+'<span class="bwbar"><i style="width:'+Math.min(100,d.bw/17.92)+'%"></i></span>'+stamp(d)+priceBadge(d)+'</button>'
+ return '<button draggable="true" class="card" '+(profile()&&d.reason?'data-reason="'+esc(d.reason)+'" ':'')+'data-id="'+d.id+'" title="'+esc(full(d))+' — '+evidence(d)+'. Select for details or to move."><span class="grip" aria-hidden="true"><i></i></span><span class="meta"><span>'+meta(d)+'</span>'+mark(d)+'</span><span class="name">'+esc(d.name)+'</span>'+art(d)+metrics(d)+'<span class="bwbar"><i style="width:'+Math.min(100,d.bw/17.92)+'%"></i></span>'+stamp(d)+priceBadge(d)+'</button>'
 }
 function matches(d,skipFit=false){
  if(!skipFit&&filters.fit&&fit(d)!==filters.fit)return false;
- const hay=[full(d),fitTitle(d),d.spec==='gx'?'DGX Spark OEM NVIDIA':d.spec==='r9700'?'Radeon AI Pro R9700':d.spec==='halo'?'GMKtec':'',d.gb+' GB',d.bw+' GB/s',d.type,d.type==='Unified'?'UMA shared unified memory':'',d.vendor==='Apple'?(d.spec==='mini'?'mac mini':'mac studio'):'',d.vendor==='NVIDIA'&&/^RTX [345]\d{3}/.test(d.name)?'GeForce':'',d.spec==='halo'?'Strix Halo':'',scope(d),costKind(d),d.note].join(' ').toLowerCase().replace(/[^a-z0-9\u0080-\uffff]/g,'');
- return $('#query').value.toLowerCase().trim().split(/\s+/).every(w=>hay.includes(w.replace(/[^a-z0-9\u0080-\uffff]/g,'')))&&(!filters.cap||(total(d)&&total(d)<=+filters.cap))&&(!filters.kind||filters.kind===(d.system?'Full system':'Graphics card'))&&(!filters.vendor||d.vendor===filters.vendor)&&(!filters.type||d.type===filters.type)&&(!filters.gb||d.gb>=+filters.gb)&&(!filters.proof||evidence(d)===filters.proof)
+ const hay=[full(d),fitTitle(d),d.spec==='gx'?'DGX Spark OEM NVIDIA':d.spec==='r9700'?'Radeon AI Pro R9700':d.spec==='halo'?'GMKtec':'',capacity(d)+' GB',d.gb+' GB',d.bw+' GB/s',d.type,d.type==='Unified'?'UMA shared unified memory':'',d.vendor==='Apple'?(d.spec==='mini'?'mac mini':'mac studio'):'',d.vendor==='NVIDIA'&&/^RTX [345]\d{3}/.test(d.name)?'GeForce':'',d.spec==='halo'?'Strix Halo':'',scope(d),costKind(d),d.note].join(' ').toLowerCase().replace(/[^a-z0-9\u0080-\uffff]/g,'');
+ return $('#query').value.toLowerCase().trim().split(/\s+/).every(w=>hay.includes(w.replace(/[^a-z0-9\u0080-\uffff]/g,'')))&&(!filters.cap||(total(d)&&total(d)<=+filters.cap))&&(!filters.kind||filters.kind===(d.system?'Full system':'Graphics card'))&&(!filters.vendor||d.vendor===filters.vendor)&&(!filters.type||d.type===filters.type)&&(!filters.gb||capacity(d)>=+filters.gb)&&(!filters.proof||evidence(d)===filters.proof)
 }
 function render(){
  $('#moveHelp').hidden=view!=='board';
@@ -326,15 +364,18 @@ function render(){
  $('#sheetLabel').textContent=sheetName();
  document.body.classList.toggle('manual',manual());
  $('#mode').value=mode;
- $('#mode').hidden=view==='compare';
+ $('#mode').hidden=view==='compare'||!!profile();
+ document.body.classList.toggle('largeModel',!!profile());
  $('#compare').setAttribute('aria-pressed',view==='compare');
  $('#host').textContent=host?'PC cost +'+money(host):'Add PC cost';
  $('#basis').textContent=view==='compare'?'Reported tok/s per €1,000 · Compare similar tests only':mode==='buy'?'Retail first · Used for older models · Germany, Dec 2026':'Single-user speed · Price excluded from tiers';
+ if(profile())$('#basis').textContent='Buying estimates · '+profile().q4+' GB at Q4 · DE, Dec 2026';
  if(manual())$('#basis').textContent='Personal ranking · Select a card to move it';
  fitControls();shown=devices.filter(d=>matches(d)&&(view!=='compare'||d.rate));
  const measured=shown.filter(d=>d.rate).length,custom=shown.filter(d=>d.custom).length,nfilters=Object.entries(filters).filter(([k,v])=>(k!=='fit'||innerWidth<596)&&v).length;
  $('#filters').innerHTML=icon('filter')+'Filters'+(nfilters?' ('+nfilters+')':'');$('#filters').classList.toggle('active',!!nfilters);
  $('#summary').innerHTML='<span>'+(shown.length===devices.length?shown.length:shown.length+' of '+devices.length)+' devices</span><span><i class="mark marked"></i>'+measured+' measured</span><span><i class="mark"></i>'+(shown.length-measured-custom)+' estimated</span>'+(custom?'<span>'+custom+' custom</span>':'');
+ if(profile())$('#summary').innerHTML='<span>'+shown.length+' setups</span><span>Estimated rankings</span>';
  if(manual())$('#summary').innerHTML='<span>'+shown.length+' devices</span><span>Personal sheet</span>';
  $('#undo').disabled=!historyStack.length;
  $('#pictures').setAttribute('aria-pressed',images);$('#pictures').hidden=view==='table';$('#pictures').style.display=view!=='board'?'none':'';
@@ -351,9 +392,9 @@ function render(){
 function drawTable(){
  const cols={tier:'Tier',name:'Device',gb:'Capacity',type:'Memory',bw:'Bandwidth',fit:'Q4 fit',price:'Price',bwCost:'GB/s per €1k',proof:'Evidence'};
  if(manual()){delete cols.fit;delete cols.proof}
- const val=d=>sort==='fit'?fitTitle(d):sort==='bwCost'?bandwidthValue(d):sort==='tier'?tiers.indexOf(d.tier):sort==='proof'?evidence(d):sort==='price'?total(d):d[sort];
+ const val=d=>sort==='gb'?capacity(d):sort==='fit'?fitTitle(d):sort==='bwCost'?bandwidthValue(d):sort==='tier'?tiers.indexOf(d.tier):sort==='proof'?evidence(d):sort==='price'?total(d):d[sort];
  const rows=[...shown].sort((a,b)=>dir*(typeof val(a)==='string'?val(a).localeCompare(val(b),undefined,{numeric:true}):val(a)-val(b)));
- list.innerHTML='<div class="scroll"><table><thead><tr>'+Object.entries(cols).map(([k,v])=>'<th aria-sort="'+(sort===k?(dir===1?'ascending':'descending'):'none')+'"><button data-sort="'+k+'">'+v+icon(sort===k?(dir===1?'up':'down'):'sort')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(d=>'<tr data-id="'+d.id+'"><td>'+pill(d.tier)+'</td><td><button>'+esc(d.name)+'</button><small>'+meta(d)+'</small></td><td>'+num(d.gb)+' GB'+per(d)+'</td><td>'+d.type+'</td><td>'+num(d.bw)+' GB/s'+per(d)+'</td>'+(manual()?'':'<td>'+stamp(d)+'</td>')+'<td>'+money(total(d))+'<small>'+esc(costKind(d))+'</small></td><td>'+(bandwidthValue(d)?num(bandwidthValue(d)):'—')+'</td>'+(manual()?'':'<td><span class="evidence">'+mark(d)+evidence(d)+'</span></td>')+'</tr>').join('')+'</tbody></table></div>'
+ list.innerHTML='<div class="scroll"><table><thead><tr>'+Object.entries(cols).map(([k,v])=>'<th aria-sort="'+(sort===k?(dir===1?'ascending':'descending'):'none')+'"><button data-sort="'+k+'">'+v+icon(sort===k?(dir===1?'up':'down'):'sort')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(d=>'<tr data-id="'+d.id+'"><td>'+pill(d.tier)+'</td><td><button>'+esc(d.name)+'</button><small>'+meta(d)+'</small></td><td>'+num(capacity(d))+' GB'+(d.count?'':per(d))+'</td><td>'+d.type+'</td><td>'+num(d.bw)+' GB/s'+per(d)+'</td>'+(manual()?'':'<td>'+stamp(d)+'</td>')+'<td>'+money(total(d))+'<small>'+esc(costKind(d))+'</small></td><td>'+(bandwidthValue(d)?num(bandwidthValue(d)):'—')+'</td>'+(manual()?'':'<td><span class="evidence">'+mark(d)+evidence(d)+'</span></td>')+'</tr>').join('')+'</tbody></table></div>'
 }
 $('#mode').onchange=e=>{mode=e.target.value;arrange();sort='tier';dir=1;persist();render()};
 $('#compare').onclick=()=>{view='compare';render()};
@@ -481,7 +522,7 @@ function details(d){
  const picker=dlg.querySelector('.tierpick'),heading=picker.previousElementSibling;
  dlg.querySelector('.detail').after(heading,picker);
  let tier=d.tier;
- const update=()=>{const cost=+$('#quote').value+(d.system?0:host);$('#bwQuote').textContent=d.id==='h6'?'Bandwidth shown per card':$('#quote').checkValidity()?num(Math.round(1000*d.bw/cost))+' GB/s per €1,000 · peak bandwidth':'';$('#showRatio').textContent=$('#quote').checkValidity()?ratio(d,cost):'—';$('#showTotal').textContent=host&&!d.system?'Including PC · '+money(cost):''};
+ const update=()=>{const cost=+$('#quote').value+(d.system?0:host);$('#bwQuote').textContent=d.count?'Peak bandwidth per device':d.id==='h6'?'Bandwidth shown per card':$('#quote').checkValidity()?num(Math.round(1000*d.bw/cost))+' GB/s per €1,000 · peak bandwidth':'';$('#showRatio').textContent=$('#quote').checkValidity()?ratio(d,cost):'—';$('#showTotal').textContent=host&&!d.system?'Including PC · '+money(cost):''};
  dlg.querySelectorAll('[data-offer]').forEach(b=>b.onclick=()=>{$('#quote').value=b.dataset.offer;update()});
  $('#quote').oninput=update;update();if(d.alternative)$('#altPrice').onclick=()=>{$('#quote').value=d.alternative[0];update()};
  $('#useRef').onclick=()=>{$('#quote').value=quotes[+d.id.slice(1)][0];update()};
@@ -495,7 +536,7 @@ function details(d){
 
 const select=(name,label,opts,value,blank='')=>'<label class="field">'+label+'<select name="'+name+'">'+(blank?'<option value="">'+blank+'</option>':'')+opts.map(o=>'<option '+(String(o)===String(value)?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
 $('#filters').onclick=()=>{
- modal('Filter devices','<form>'+select('vendor','Manufacturer',[...new Set(devices.map(d=>d.vendor))].sort(),filters.vendor,'All manufacturers')+(manual()?'':select('fit','Q4 fit',Object.values(fitLabels),fitLabels[filters.fit],'Any fit'))+select('type','Memory type',['VRAM','Unified','RAM'],filters.type,'All types')+select('gb','Minimum capacity in GB',[12,16,20,24,32,48,64,96,128],filters.gb,'Any capacity')+(manual()?'':select('proof','Evidence',['Measured','Estimated','Custom'],filters.proof,'All devices'))+select('kind','Purchase',['Full system','Graphics card'],filters.kind,'Cards and systems')+'<label class="field">Maximum total price (€)<input type="number" min="1" name="cap" value="'+esc(filters.cap)+'" placeholder="No limit"></label><div class="actions"><button type="button" class="plain" id="clearFilters" >Clear filters</button><button class="accent">Apply filters</button></div></form>');
+ modal('Filter devices','<form>'+select('vendor','Manufacturer',[...new Set(devices.map(d=>d.vendor))].sort(),filters.vendor,'All manufacturers')+(manual()?'':select('fit','Q4 fit',Object.values(fitLabels),fitLabels[filters.fit],'Any fit'))+select('type','Memory type',['VRAM','Unified','RAM'],filters.type,'All types')+select('gb','Minimum capacity in GB',[12,16,20,24,32,48,64,96,128,192,256,384,512],filters.gb,'Any capacity')+(manual()?'':select('proof','Evidence',profile()?['Estimated','Custom']:['Measured','Estimated','Custom'],filters.proof,'All devices'))+select('kind','Purchase',['Full system','Graphics card'],filters.kind,'Cards and systems')+'<label class="field">Maximum total price (€)<input type="number" min="1" name="cap" value="'+esc(filters.cap)+'" placeholder="No limit"></label><div class="actions"><button type="button" class="plain" id="clearFilters" >Clear filters</button><button class="accent">Apply filters</button></div></form>');
  $('#clearFilters').onclick=()=>{dlg.close();filters={};render()};dlg.querySelector('form').onsubmit=e=>{e.preventDefault();filters=Object.fromEntries(new FormData(e.target));filters.fit=Object.keys(fitLabels).find(k=>fitLabels[k]===filters.fit)||'';dlg.close();render()}
 };
 function editor(old){
@@ -512,20 +553,22 @@ function editor(old){
 }
 $('#add').onclick=()=>editor();
 function blankModel(){
- const fresh=structuredClone(seed);
+ const original=profile()||profiles[sheets.boards[sheets.active]?.origin];
+ const fresh=original?modelDevices(original):structuredClone(seed);
  if(manual())for(const d of fresh)for(const k of ['rate','test','link','category','why','reason'])delete d[k];
  return fresh
 }
 $('#reset').onclick=()=>{
- modal('Reset the board?','<p>Restore the original 38 devices, prices and both rankings. This clears your notes and custom devices. You can undo this until you reload.</p><div class="actions"><button id="cancel">Cancel</button><button id="confirm" class="danger">Reset board</button></div>');
+ modal('Reset the board?','<p>Restore the starter devices, prices and rankings for this sheet. This clears your notes and custom devices. You can undo this until you reload.</p><div class="actions"><button id="cancel">Cancel</button><button id="confirm" class="danger">Reset board</button></div>');
  $('#cancel').onclick=()=>dlg.close();$('#confirm').onclick=()=>{dlg.close();change(()=>{devices=blankModel();host=0;arrange();filters={};$('#query').value='';sort='tier';dir=1},'Original board restored')}
 };
-$('#guide').onclick=()=>manual()?modal('Personal sheet','<p>Drag a card or select it and choose a tier. The initial order comes from the source sheet. Set your own order for this model. Hardware specifications and price references are shared across models.</p><p>Choose the sheet name to rename, switch or create another sheet. Rankings are saved in this browser.</p>'):modal('Ranking guide','<p>38 configurations for one person running '+link('https://huggingface.co/Qwen/Qwen4-35B-A3B','Qwen4-35B-A3B')+' locally. These are curated picks, not a popularity survey.</p><h3>Buying picks or raw speed?</h3><p>Buying picks prioritize fitting the experts, then weigh bandwidth, price and software support. A typical 16 GB setup needs CPU offload, so even fast 16 GB cards start below the top tiers. Memory beyond what this workload needs earns no bonus. Raw speed ignores cost and favors fast single-user generation. Within a tier, earlier cards are my first choices. Close calls are estimates.</p>'+tiers.map((t,i)=>'<div class="line">'+pill(t)+legends[mode][i]+'</div>').join('')+
+$('#guide').onclick=()=>profile()?modal('Ranking guide',fitGuide()):manual()?modal('Personal sheet','<p>Drag a card or select it and choose a tier. The initial order comes from the source sheet. Set your own order for this model. Hardware specifications and price references are shared across models.</p><p>Choose the sheet name to rename, switch or create another sheet. Rankings are saved in this browser.</p>'):modal('Ranking guide','<p>38 configurations for one person running '+link('https://huggingface.co/Qwen/Qwen4-35B-A3B','Qwen4-35B-A3B')+' locally. These are curated picks, not a popularity survey.</p><h3>Buying picks or raw speed?</h3><p>Buying picks prioritize fitting the experts, then weigh bandwidth, price and software support. A typical 16 GB setup needs CPU offload, so even fast 16 GB cards start below the top tiers. Memory beyond what this workload needs earns no bonus. Raw speed ignores cost and favors fast single-user generation. Within a tier, earlier cards are my first choices. Close calls are estimates.</p>'+tiers.map((t,i)=>'<div class="line">'+pill(t)+legends[mode][i]+'</div>').join('')+
  fitGuide()+'<h3>Pricing and performance</h3><p>German prices checked 14–15 December 2026 and rounded to whole euros. For current hardware we favor a low German retail offer with matching memory, storage and a stated delivery window. Delayed models are marked Preorder. Stock and prices can change. Photos may show another board partner.</p><p>For older generations with limited new stock, Used means the median of the linked private ads or a single example where indicated. The 72 private listings span September to December. These are unverified asking prices. On current models they are optional comparisons only. Sellers may require local pickup. The 3090 pair uses twice the single-card median.</p><p>Start with a compatible PC or add the cost of a new one. Complete systems include their host. Excludes electricity and shipping. Choose Value to see reported generation speed × 1,000 ÷ total euros. Your price edits recalculate value and budget filters. Tiers remain editable judgments.</p>'+
  '<h3>Evidence and memory</h3><p><i class="mark marked"></i> Measured means a linked result on this chip and memory class. Host, cooling and board partner may vary. <i class="mark"></i> Estimated relies on memory, architecture and runtime support. Engines, prompts, draft models and quantization differ. Compare similar runs only. Larger models may help other tasks, but more VRAM alone does not improve the same model’s answers.</p><p>The R9700 result includes time to first token. Intel serial tests exclude drafting. VRAM is dedicated graphics memory. Unified memory is shared with the CPU and OS. GB/s is peak bandwidth. Dual GPU memory and bandwidth are per card. Prices cover the pair.</p><h3>Make it yours</h3><p>Choose the model name to rename your sheet or start a separate ranking for another model. Drag cards or tap to move. On a phone drag the dotted grip to a card or drop it on a tier letter. Add a photo when creating or editing a custom device. Photos stay in your browser and appear in PNG exports. Buying and speed rankings save separately in this browser. Price edits and notes are shared. Open any device for its photo, hardware, price and benchmark sources.</p>');
 
 $('#share').onclick=()=>{
- const url=location.protocol==='file:'||location.hostname.endsWith('.chatgpt.site')?'https://aktor-lab.github.io/tierdeck/':location.origin+location.pathname;
+ const baseURL=location.protocol==='file:'||location.hostname.endsWith('.chatgpt.site')?'https://aktor-lab.github.io/tierdeck/':location.origin+location.pathname;
+ const url=baseURL+(manual()?'':'?model='+sheets.active);
  modal('Share Tierdeck','<p>Everyone opens a fresh board the first time. Your photos, rankings, notes and prices stay in your browser. Export a PNG to share your ranking.</p><label class="field">Board link<input readonly id="shareURL" value="'+esc(url)+'"></label><button id="copyLink" class="accent option">Copy link</button>');
  $('#copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(url);dlg.close();toast('Link copied')}catch{$('#shareURL').select();$('#copyLink').textContent='Select and copy the link above'}}
 };
@@ -534,10 +577,12 @@ function download(blob,ext,name=sheetName()){
 }
 function csv(rows){
  const cell=v=>{let s=String(v??'');if(/^[\\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
- const table=[['Sheet','Selected tier','Buying tier','Speed tier','Price EUR','Listing type','Purchase','PC cost EUR','Total EUR','Reported tok/s per 1000 EUR','Price reference','Product photo source','Manufacturer','Device','Variant','Capacity GB per device','Type','Peak GB/s per device','Evidence','Reported result','Test conditions','Source','Specs','Notes','Q4 fit estimate','Peak GB/s per 1000 EUR','Listed','Retail comparison EUR','Retail source','Buying rationale','Default price EUR','Default price basis','Used sample size','Individual asks (EUR, date, URL)','Retail availability at check','Comparison label'],...rows.map(d=>[sheetName(),d.tier,d.buy,d.speed,d.price,d.override?'Personal':d.market,scope(d),d.system?0:host,total(d)||'',ratio(d),d.listing,d.credit,d.vendor,d.name,d.variant,d.gb,d.type,d.bw,evidence(d),d.rate,d.test,d.link,specs[d.spec],d.note,fitTitle(d),bandwidthValue(d)||'',d.listed,d.alternative?.[0],d.alternative?.[1],d.reason,d.custom?'':quotes[+d.id.slice(1)][0],d.custom?'Custom':retailNote(d)?d.market:samples(d)?(d.id==='h6'?'2 × used median':'Used median'):d.market+' example',samples(d)?.length,samples(d)?.map(o=>o.join(' ')).join(' | '),retailNote(d),d.alternative?.[2]])];
+ const table=[['Sheet','Selected tier','Buying tier','Speed tier','Price EUR','Listing type','Purchase','PC cost EUR','Total EUR','Reported tok/s per 1000 EUR','Price reference','Product photo source','Manufacturer','Device','Variant','Capacity GB per device','Type','Peak GB/s per device','Evidence','Reported result','Test conditions','Source','Specs','Notes','Q4 fit estimate','Peak GB/s per 1000 EUR','Listed','Retail comparison EUR','Retail source','Buying rationale','Default price EUR','Default price basis','Used sample size','Individual asks (EUR, date, URL)','Retail availability at check','Comparison label','Units','Total nominal GB','Model reference'],...rows.map(d=>[sheetName(),d.tier,d.buy,profile()?'':d.speed,d.price,d.override?'Personal':d.market,scope(d),d.system?0:host,total(d)||'',ratio(d),d.listing,d.credit,d.vendor,d.name,d.variant,d.gb,d.type,d.bw,evidence(d),d.rate,d.test,d.link,specs[d.spec],d.note,fitTitle(d),bandwidthValue(d)||'',d.listed,d.alternative?.[0],d.alternative?.[1],d.reason,d.custom?'':quotes[+d.id.slice(1)][0],d.custom?'Custom':retailNote(d)?d.market:samples(d)?(d.id==='h6'?'2 × used median':'Used median'):d.market+' example',samples(d)?.length,samples(d)?.map(o=>o.join(' ')).join(' | '),retailNote(d),d.alternative?.[2],d.count||(d.id==='h6'?2:1),d.id==='h6'?48:capacity(d),profile()?.source])];
  download(new Blob(['\ufeff'+table.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'csv')
 }
 async function renderPoster(rows,layout,title,includePrices=true,preview=false){
+ const dark=document.documentElement.dataset.theme==='dark';
+ const ink=dark?'#f4f4f6':'#0a0a0c',secondary=dark?'#bdc3cf':'#484c56';
  const wide=layout==='wide',cols=wide?6:2,cardW=464,gap=16,rail=84,margin=18,start=margin+rail+gap;
  const width=start+cols*(cardW+gap)-gap+margin,photoH=images?212:0,cardH=photoH+(includePrices?177:124);
  const groups=tiers.map(t=>rows.filter(d=>d.tier===t)).filter(g=>g.length);
@@ -559,13 +604,13 @@ async function renderPoster(rows,layout,title,includePrices=true,preview=false){
  function txt(s,x,y,size,color='#0a0a0c',bold=600,max=width-60,align='left'){
   c.fillStyle=color;c.textAlign=align;c.font=bold+' '+size+'px Inter, Arial, sans-serif';c.fillText(s,x,y,max)
  }
- box(0,0,width,height,'#f4f4f6',0);
+ box(0,0,width,height,dark?'#0b0c0e':'#f4f4f6',0);
  const logo=document.querySelector('.brand img');
  try{await logo.decode();c.drawImage(logo,22,22,63,63)}catch{box(22,22,63,63,'#ff4d00',13)}
- txt(title,102,77,59,'#0a0a0c',700,width-127);
- const details=['Aktor Lab',manual()?'Personal ranking':mode==='buy'?'Buying picks':'Raw speed',rows.length+' device'+(rows.length===1?'':'s')];
+ txt(title,102,77,59,ink,700,width-127);
+ const details=['Aktor Lab',manual()?'Personal ranking':profile()?'Buying estimates':mode==='buy'?'Buying picks':'Raw speed',rows.length+(profile()?' setup':' device')+(rows.length===1?'':'s')];
  if(includePrices)details.push('DE · Dec 2026',...(host?['PC +'+money(host)]:[]));
- txt(details.join('   /   '),25,122,32,'#484c56',500,width-52);
+ txt(details.join('   /   '),25,122,32,secondary,500,width-52);
  let y=head;
  for(const g of groups){
   const rank=g[0].tier;
@@ -578,10 +623,10 @@ async function renderPoster(rows,layout,title,includePrices=true,preview=false){
   (preview?g.slice(0,cols):g).forEach((d,i)=>{
    const x=start+i%cols*(cardW+gap),v=y+Math.floor(i/cols)*step,mid=x+cardW/2;
    const solo=single(g,Math.floor(i/cols)),labelX=solo?mid+cardW+gap:mid;
-   box(x,v,solo?cardW*2+gap:cardW,solo?photoH+14:cardH,'#ffffff',19);
+   box(x,v,solo?cardW*2+gap:cardW,solo?photoH+14:cardH,dark?'#1b1e24':'#ffffff',19);
    const img=pics.get(d.file);
    if(images){
-    c.save();box(x+8,v+8,cardW-16,photoH-4,'#ffffff',13);c.clip();
+    c.save();box(x+8,v+8,cardW-16,photoH-4,dark?'#bdc4ce':'#ffffff',13);c.clip();
     if(img){
      const [sx,sy,ax,ay]=d.custom?(d.frame||[1,img.naturalWidth/img.naturalHeight,.5,.5]):bounds[d.file],w=Math.min((cardW-30)*sx,(photoH-17)*sy),h=w*img.naturalHeight/img.naturalWidth;
      c.globalCompositeOperation='multiply';c.drawImage(img,mid-w*ax,v+photoH/2+6-h*ay,w,h)
@@ -591,11 +636,11 @@ async function renderPoster(rows,layout,title,includePrices=true,preview=false){
     c.restore()
    }
    const b=v+(solo?(includePrices?21:48):photoH);
-   txt(d.name,labelX,b+54,43,'#0a0a0c',700,cardW-26,'center');
-   txt(num(d.gb)+' GB  ·  '+num(d.bw)+' GB/s'+(d.id==='h6'?' each':''),labelX,b+101,35,'#484c56',500,cardW-20,'center');
+   txt(d.name,labelX,b+54,43,ink,700,cardW-26,'center');
+   txt(num(capacity(d))+' GB  ·  '+num(d.bw)+' GB/s'+per(d),labelX,b+101,35,secondary,500,cardW-20,'center');
    if(includePrices){
     const tag=d.override||d.custom?'':d.market==='Preorder'?'preorder':d.market==='Used'||d.market==='Resale'?'used':'';
-    txt((total(d)?money(total(d)):'—')+(tag?'  '+tag:''),labelX,b+153,38,'#ad3706',700,cardW-28,'center')
+    txt((total(d)?money(total(d)):'—')+(tag?'  '+tag:''),labelX,b+153,38,dark?'#ff895a':'#ad3706',700,cardW-28,'center')
    }
   });
   if(preview)break;

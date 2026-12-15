@@ -355,3 +355,94 @@ h1{font-weight:710;letter-spacing:-.05em}
  .bar .brand{gap:4px}
  .bar #export{padding-inline:8px;gap:4px}
 }
+
+/* Appearance and model selection */
+.bar #theme{width:40px;padding:0;flex-shrink:0}
+#theme svg{width:20px;height:20px}
+.themeOptions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 6px}
+.themeOptions button{flex-direction:column;gap:12px;padding:16px 3px}
+.themeOptions button[aria-pressed=true]{color:var(--action);border-color:var(--accent);background:#ff4d0010}
+.themeOptions svg{width:24px;height:24px}
+.sheetList button span{display:grid;min-width:0;gap:3px}
+.sheetList small{font-weight:450;color:var(--secondary)}
+.largeModel #compare{display:none}
+.largeModel .metrics span{gap:4px}
+.largeModel .metrics{font-size:.82rem}
+@media(max-width:595px){
+ .bar #theme,.bar #guide{width:36px;padding:0}
+ .bar{gap:4px}
+ .largeModel .metrics{font-size:.78rem}
+}
+@media(max-width:415px){.bar .section{display:none}}
+@media(max-width:375px){.largeModel .card .metrics svg{display:none}}
+
+/* Aktor Lab's dark palette. Keep the product photos readable on a neutral stage. */
+:root[data-theme=dark]{
+ color-scheme:dark;--bg:#0b0c0e;--card:#14161a;--weak:#1c1f26;--border:#ffffff25;
+ --ink:#f4f4f6;--secondary:#b3b9c5;--muted:#a6acb8;--action:#ff895a;--shadow:0 6px 22px #0004;
+ color:var(--ink)
+}
+[data-theme=dark] body{background:linear-gradient(145deg,#ffffff06,transparent 54%) fixed}
+[data-theme=dark] :is(.bar,dialog,.actions.fixed,.dropTray,.valueBlock,table,.fitDetail){
+ background:var(--card);border-color:var(--border);outline-color:var(--border)
+}
+[data-theme=dark] :is(button,.name,.search input,.metrics,dialog,.field input,textarea,select){color:var(--ink)}
+[data-theme=dark] :is(.model,.seg,.search,.box,.valueRow,th,.field input,textarea,select,.photoPick,#fitBar button,#dialog .tierpick button){
+ background-color:var(--weak);border-color:var(--border)
+}
+[data-theme=dark] :is(.bar .section,#summary span:first-child,.price,td,th,.offers,.offers>div){border-color:var(--border)}
+[data-theme=dark] :is(p,button.plain,th,th button,.seg button,footer,.meta,.price span,.metrics svg,label.field,.valueRow small,.fitDetail small,.quote small,.search,.posterMeta),[data-theme=dark] #fitBar button,[data-theme=dark] #scope{color:var(--secondary)}
+[data-theme=dark] ::placeholder{color:#999fad}
+[data-theme=dark] button:hover:enabled{color:var(--ink);background-color:#2b303a;border-color:#656d7c}
+[data-theme=dark] :is(.seg button[aria-pressed=true],#fitOptions button[aria-pressed=true],#fitOptions button:hover){
+ color:#fff;background:#3a404d;border-color:#59616f
+}
+[data-theme=dark] #fitOptions button:not(.all):before{background:var(--fit)}
+[data-theme=dark] #sheets{color:var(--ink)}
+[data-theme=dark] :is(#sheets:hover,.themeOptions button[aria-pressed=true],.formats button[aria-pressed=true],.sheetList button[aria-pressed=true],#filters.active){
+ background:#ff4d001a;border-color:var(--accent);color:var(--action)
+}
+[data-theme=dark] #fitBar #fitInfo{background:transparent;color:var(--secondary)}
+[data-theme=dark] :is(#export,button.accent){background:#f4f4f6;color:#111317}
+[data-theme=dark] :is(#export,button.accent):hover{background:#d9dde6;color:#101114}
+[data-theme=dark] :is(#export,#add) svg{color:#c63c00}
+[data-theme=dark] :is(button.danger,#dialog #clearPhoto){color:#ff9987}
+[data-theme=dark] .tier{background-color:#101216;background-image:radial-gradient(#ffffff12 1px,transparent 1px);border-color:var(--border)}
+[data-theme=dark] .card{background:#1b1e24;border-color:#ffffff1a;box-shadow:0 2px 6px #0003}
+[data-theme=dark] .card:hover:enabled{background:#22262d;border-color:var(--accent)}
+[data-theme=dark] .grip i{background-image:radial-gradient(circle,#969fac 1.5px,transparent 2px)}
+[data-theme=dark] .bwbar{background:#ffffff17}
+[data-theme=dark] .bwbar i{background:#a6b0c0}
+[data-theme=dark] .room{--fit:#80d9b8}
+[data-theme=dark] .tight{--fit:#ffc278}
+[data-theme=dark] .cpu{--fit:#ff9987}
+[data-theme=dark] :is(.card,.detail) .art{background:radial-gradient(ellipse,#d7dbe2,#a4abb8);border-radius:8px}
+[data-theme=dark] .art img{mix-blend-mode:multiply}
+[data-theme=dark] :is(#photoIcon img,#photoPreview){background:#c4cbd6;mix-blend-mode:normal;border-radius:6px}
+[data-theme=dark] :is(#toast,.dragLabel){background:#f4f4f6;color:#111317}
+[data-theme=dark] .dropTray span{color:#111317}
+[data-theme=dark] .dropTray .picked{outline-color:var(--ink)}
+[data-theme=dark] #dialog .tierpick button{border-color:var(--t)}
+[data-theme=dark] #dialog .tierpick button[aria-pressed=true]{background:var(--t);color:#111317;border-color:#fff}
+[data-theme=dark] #dialog::backdrop{background:#000a}
+[data-theme=dark] tbody tr:hover{background:#ff4d001a}
+[data-theme=dark] #posterPreview{background:var(--bg)}
+@media(max-width:595px){
+ #list:not(.noart) .deck .card:last-child:nth-child(odd):has(.art){grid-template-columns:47% minmax(0,1fr);column-gap:9px}
+}
+@media(min-width:831px){
+ .largeModel #list:not(.noart) .deck{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .largeModel #list:not(.noart) .card:has(.art){
+  display:grid;grid-template-columns:48% minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto auto;column-gap:14px
+ }
+ .largeModel #list:not(.noart) .card .art{grid-area:1/1/7/2;width:100%;height:100%;margin:0}
+ .largeModel #list:not(.noart) .card .name{font-size:1.04rem}
+ .largeModel #list:not(.noart) .card:only-child:has(.art)[data-reason]{grid-column:span 2;grid-template-columns:24% 24% minmax(0,1fr)}
+ .largeModel #list:not(.noart) .card:only-child:has(.art)[data-reason]::after{
+  content:attr(data-reason);grid-area:1/3/7/4;align-self:center;line-height:1.55;color:var(--secondary);
+  font-size:.91rem;letter-spacing:-.01em;font-weight:450;padding:6px 26px 6px 20px;border-left:1px solid var(--border)
+ }
+}
+@media(min-width:1220px){
+ .largeModel #list:not(.noart) .deck{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
