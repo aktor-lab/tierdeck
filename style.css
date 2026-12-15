@@ -446,3 +446,17 @@ h1{font-weight:710;letter-spacing:-.05em}
 @media(min-width:1220px){
  .largeModel #list:not(.noart) .deck{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Per-model fit controls */
+#memoryPlan{display:flex;align-items:center;gap:22px;margin:12px 0 9px}
+#memoryPlan label{display:flex;align-items:center;gap:9px;min-width:0;font-size:.84rem;font-weight:550;color:var(--secondary)}
+#memoryPlan select{width:auto;padding-block:7px;cursor:pointer}
+.hybrid{--fit:#305caa}
+[data-theme=dark] .hybrid{--fit:#98c2ff}
+@media(max-width:680px){
+ #memoryPlan{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0}
+ #memoryPlan label{display:grid;gap:4px;font-size:.77rem}
+ #memoryPlan select{width:100%;font-size:.84rem;min-height:40px;padding-left:9px;padding-right:25px;background-position:right 5px center}
+ .largeModel #basis{font-size:.75rem}
+}
+@media(max-width:360px){#memoryPlan select{font-size:.77rem}}

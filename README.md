@@ -9,10 +9,12 @@ Compare GPUs and complete systems for local inference. Drag devices between tier
 Use the model selector beside **Hardware tier list**. Each board saves separately.
 
 - [Qwen4-35B-A3B](https://aktor-lab.github.io/tierdeck/?model=base) has buying and speed rankings, plus a Value view of reported results.
-- [GLM-5.3-Flash](https://aktor-lab.github.io/tierdeck/?model=glm) uses [Unsloth’s 200 GB UD-Q4_K_XL and 109 GB UD-Q2_K_XL files](https://huggingface.co/unsloth/GLM-5.3-Flash-GGUF).
-- [DeepSeek-V4.1-Flash-1214](https://aktor-lab.github.io/tierdeck/?model=deepseek) uses the [445 GB Q4_K_M and 265 GB Q2_K files from OpenferenceLabs](https://huggingface.co/OpenferenceLabs/DeepSeek-V4.1-Flash-1214-GGUF/tree/main).
+- [GLM-5.3-Flash](https://aktor-lab.github.io/tierdeck/?model=glm) has a nominal 160 GB of weights at exactly four bits. Compact mode uses the [150 GiB EXL3 build](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw) on NVIDIA and GB10, the [177.6 GB MLX build](https://huggingface.co/pipenetwork/GLM-5.3-Flash-MLX-4bit) on Apple, and the [200 GB GGUF](https://huggingface.co/unsloth/GLM-5.3-Flash-GGUF) elsewhere. You can also select the GGUF for every device.
+- [DeepSeek-V4.1-Flash-1214](https://aktor-lab.github.io/tierdeck/?model=deepseek) uses the [oQ4e reference](https://huggingface.co/mlx-community/DeepSeek-V4.1-Flash-1214-oQ4e-ngram-mtp). Of 476.8 GiB, about 188.8 GiB are sparse Engram tables. With supported SSD lookups, 288 GiB remain before runtime overhead. Alternatively, count the tables in memory. A [mixed-bit Mac example](https://huggingface.co/botdevhq/DeepSeek-V4.1-Flash-1214-MLX-256GB) uses about 201 GiB of resident weights with tables on disk.
 
-GLM and DeepSeek have estimated buying orders only. Each uses 90% of nominal memory as a rough weight budget. OS, context, engine support and memory allocation limits can change what runs. Prices and capacity for the new multi-device entries cover all units. Bandwidth is per device. Splitting a model requires compatible software and interconnects. Verify your exact build before purchasing.
+GLM and DeepSeek are estimated buying orders. Memory settings adjust fit labels and filters independently of your ordering. We treat advertised device capacities as GiB for planning and reserve 10% per pool. Separate host RAM defaults to 256 GB for discrete GPUs. Set **No offload** to exclude that pool. Host allocations for expert weights can be far slower than fetching sparse lookup rows. The fit estimate is a capacity check. Confirm the exact software, split, context, allocation limits and storage requirements.
+
+Multi-unit prices exclude cables and switches. GPU prices exclude the workstation unless you add its cost. Total capacity is shown in the table and bandwidth is per device. [Apple’s MLX tests](https://machinelearning.apple.com/research/mlx-distributed-inference) show how two Macs can use Thunderbolt 5 RDMA. Speed gains depend on the model and parallelization strategy.
 
 ## Appearance
 

@@ -15,6 +15,10 @@
 <div class="spacer"></div><button aria-label="Toggle device photos" id="pictures" class="plain" data-icon="image" aria-pressed="true" title="Toggle product photos">Images</button>
 <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Search devices" aria-label="Search devices" autocomplete="off"></label>
 <button id="filters" data-icon="filter">Filters</button></div>
+<div id="memoryPlan" hidden>
+<label><span id="variantLabel">Engram tables</span><select id="variant"></select></label>
+<label>Host RAM for GPUs<select id="ramBudget"><option value="0">No offload</option><option value="32">32 GB</option><option value="64">64 GB</option><option value="96">96 GB</option><option value="128">128 GB</option><option value="192">192 GB</option><option value="256">256 GB</option><option value="384">384 GB</option><option value="512">512 GB</option><option value="768">768 GB</option></select></label>
+</div>
 <div id="scope"><div><span id="basis"></span> <button class="plain" id="explainQ4">Q4 fit guide</button></div><button class="plain" id="host"></button></div><div id="fitBar"><div id="fitOptions" role="group" aria-label="Estimated Q4 memory fit"></div><button id="fitInfo">How Q4 fits ⓘ</button></div><div id="moveHelp">Drag the dotted grip or tap a card to change tiers.</div><div id="list"></div>
 <footer><span id="save"></span><button class="plain" id="share">Share Tierdeck</button><span>Drag to rank or select a device for details and tier controls.</span></footer>
 </main><dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
