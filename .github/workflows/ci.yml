@@ -1,0 +1,224 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: detect changed paths
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+    steps:
+      - name: Checkout repository with history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Classify changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          site=false
+          base=""
+          head=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE_SHA"
+            head="$PR_HEAD_SHA"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            base="$BEFORE_SHA"
+            head="$HEAD_SHA"
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null || ! git cat-file -e "${head}^{commit}" 2>/dev/null; then
+            site=true
+          else
+            while IFS= read -r path; do
+              case "$path" in
+                .github/workflows/ci.yml|index.html|style.css|*.js|photos/*|aktor-mark.svg|inter.woff2|.nojekyll)
+                  site=true
+                  ;;
+              esac
+            done < <(git diff --name-only "$base" "$head")
+          fi
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "Detected changes: site=$site"
+
+  hygiene:
+    uses: aktor-lab/.github/.github/workflows/public-repo-hygiene.yml@main
+
+  site-checks:
+    name: static site and catalog checks (CPU-only)
+    needs: changes
+    if: ${{ needs.changes.outputs.site == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check JavaScript syntax
+        run: node --check theme.js devices.js catalog.js models.js app.js
+
+      - name: Check static assets and catalog integrity
+        shell: node {0}
+        run: |
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const vm = require("node:vm");
+
+          const errors = [];
+          const fail = (msg) => errors.push(msg);
+
+          if (!fs.existsSync(".nojekyll")) {
+            fail("Missing .nojekyll file required for GitHub Pages static serving");
+          }
+
+          const isLocalRef = (ref) =>
+            ref &&
+            !ref.startsWith("#") &&
+            !/^(?:https?:|data:|mailto:|tel:|\/\/)/i.test(ref);
+
+          const stripQueryHash = (ref) => ref.split("#", 1)[0].split("?", 1)[0];
+
+          const html = fs.readFileSync("index.html", "utf8");
+          let htmlRefs = 0;
+          for (const m of html.matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)) {
+            const raw = m[1].trim();
+            if (!isLocalRef(raw)) continue;
+            htmlRefs += 1;
+            const target = stripQueryHash(raw);
+            if (!fs.existsSync(path.join(process.cwd(), target))) {
+              fail(`Missing HTML local asset: ${raw}`);
+            }
+          }
+
+          const css = fs.readFileSync("style.css", "utf8");
+          let cssRefs = 0;
+          for (const m of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+            const raw = m[1].trim();
+            if (!isLocalRef(raw)) continue;
+            cssRefs += 1;
+            const target = stripQueryHash(raw);
+            if (!fs.existsSync(path.join(process.cwd(), target))) {
+              fail(`Missing CSS local asset: ${raw}`);
+            }
+          }
+
+          const ctx = {
+            console,
+            structuredClone,
+            URL,
+            Map,
+            Set,
+            Object,
+            Array,
+            Math,
+            Number,
+            String,
+            link: (u, t) => String(t || u || ""),
+          };
+          vm.createContext(ctx);
+          for (const file of ["devices.js", "catalog.js", "models.js"]) {
+            vm.runInContext(fs.readFileSync(file, "utf8"), ctx, { filename: file });
+          }
+
+          const summary = vm.runInContext(
+            `(() => {
+              const errs = [];
+              const seenSeed = new Set();
+              const seenCfg = new Set();
+              const photoFiles = new Set();
+              const checkEntry = (label, d, seen) => {
+                if (!d || typeof d.id !== "string" || !d.id.trim()) {
+                  errs.push(label + ": missing id");
+                } else if (seen.has(d.id)) {
+                  errs.push(label + ": duplicate id " + d.id);
+                } else {
+                  seen.add(d.id);
+                }
+                if (!(typeof d.gb === "number" && Number.isFinite(d.gb) && d.gb > 0)) {
+                  errs.push(label + " (" + d.id + "): invalid gb " + d.gb);
+                }
+                if (!(typeof d.bw === "number" && Number.isFinite(d.bw) && d.bw > 0)) {
+                  errs.push(label + " (" + d.id + "): invalid bw " + d.bw);
+                }
+                if (typeof d.file !== "string" || !d.file.trim()) {
+                  errs.push(label + " (" + d.id + "): missing photo file");
+                } else {
+                  photoFiles.add(d.file);
+                }
+              };
+              seed.forEach((d, i) => checkEntry("seed[" + i + "]", d, seenSeed));
+              for (const [k, d] of configurations.entries()) {
+                checkEntry("configurations[" + k + "]", d, seenCfg);
+              }
+              const qwen = qwenDevices();
+              const profileCounts = {};
+              for (const [name, p] of Object.entries(profiles)) {
+                const list = modelDevices(p);
+                if (!Array.isArray(list) || list.length === 0) {
+                  errs.push("profile " + name + ": empty device list");
+                }
+                const pids = new Set();
+                for (const d of list) {
+                  if (!d || !d.id) errs.push("profile " + name + ": missing device id");
+                  if (pids.has(d.id)) errs.push("profile " + name + ": duplicate id " + d.id);
+                  pids.add(d.id);
+                  if (d.file) photoFiles.add(d.file);
+                }
+                profileCounts[name] = list.length;
+              }
+              return {
+                errs,
+                seedCount: seed.length,
+                cfgCount: configurations.size,
+                qwenCount: qwen.length,
+                profileCounts,
+                photoFiles: Array.from(photoFiles).sort(),
+              };
+            })()`,
+            ctx
+          );
+
+          for (const msg of summary.errs) fail(msg);
+          for (const file of summary.photoFiles) {
+            const p = path.join("photos", file);
+            if (!fs.existsSync(p)) {
+              fail(`Missing photo file: ${p}`);
+            }
+          }
+
+          console.log(
+            `tierdeck check: htmlRefs=${htmlRefs} cssRefs=${cssRefs} ` +
+              `seed=${summary.seedCount} configurations=${summary.cfgCount} ` +
+              `qwen=${summary.qwenCount} photos=${summary.photoFiles.length} ` +
+              `profiles=${JSON.stringify(summary.profileCounts)} errors=${errors.length}`
+          );
+          if (errors.length > 0) {
+            for (const err of errors) console.error("FAIL " + err);
+            process.exit(1);
+          }
+          console.log("PASS tierdeck static site and catalog checks");
